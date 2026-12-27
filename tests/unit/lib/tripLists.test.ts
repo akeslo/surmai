@@ -64,6 +64,12 @@ describe('packingToCopy', () => {
     ]);
   });
 
+  it('keeps the category', () => {
+    expect(packingToCopy([item('Hat', { category: 'Clothes' })], [])).toEqual([
+      { name: 'Hat', quantity: undefined, category: 'Clothes', traveller: '' },
+    ]);
+  });
+
   it('leaves out what is on the list already, so copying twice adds nothing', () => {
     const from = [item('Socks', { traveller: 'ada' }), item('Socks'), item(' socks '), item('Hat')];
     const existing = [item('socks', { traveller: 'ada' }), item('Hat', { kind: 'todo' })];

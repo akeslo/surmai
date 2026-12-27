@@ -87,8 +87,8 @@ const sameEntry = (item: Pick<TripListItem, 'name' | 'traveller'>) =>
  */
 export const packingToCopy = (from: TripListItem[], existing: TripListItem[], travellers: string[] = []) => {
   const seen = new Set(existing.filter((item) => item.kind === 'packing').map(sameEntry));
-  return from.flatMap(({ name, quantity, traveller }) => {
-    const item = { name, quantity, traveller: traveller && travellers.includes(traveller) ? traveller : '' };
+  return from.flatMap(({ name, quantity, traveller, category }) => {
+    const item = { name, quantity, ...(category && { category }), traveller: traveller && travellers.includes(traveller) ? traveller : '' };
     if (seen.has(sameEntry(item))) return [];
     seen.add(sameEntry(item));
     return [item];

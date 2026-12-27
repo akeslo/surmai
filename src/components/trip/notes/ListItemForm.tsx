@@ -1,28 +1,33 @@
-import { Button, NumberInput, Select, Textarea, TextInput } from '@mantine/core';
+import { Autocomplete, Button, NumberInput, Select, Textarea, TextInput } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import { useForm } from '@mantine/form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import classes from '@src/components/trip/notes/Lists.module.css';
+import { priorityLabel } from '@src/components/trip/notes/priorityLabel.ts';
 import { FormActions } from '@src/components/util/FormActions.tsx';
+import { PRIORITIES } from '@src/lib/listGroups.ts';
 import { dayString, toStoredDay } from '@src/lib/localTime.ts';
 import { webLink } from '@src/lib/tripLists.ts';
 
 import type { ListItemValues } from '@src/lib/api';
-import type { TravellerProfile, TripListItem } from '@src/types/trips.ts';
+import type { ListPriority, TravellerProfile, TripListItem } from '@src/types/trips.ts';
 
 /** Changes one entry in place, with only the fields its list has a use for. */
 export const ListItemForm = ({
   item,
   travellers,
   travellerName,
+  categories = [],
   onSave,
   onCancel,
 }: {
   item: TripListItem;
   travellers: TravellerProfile[];
   travellerName: (id: string | undefined) => string | undefined;
+  /** The ones the list has already, to pick from */
+  categories?: string[];
   onSave: (values: ListItemValues) => Promise<boolean>;
   onCancel: () => void;
 }) => {
@@ -39,6 +44,8 @@ export const ListItemForm = ({
       due: item.due ? dayString(item.due) : null,
       link: item.link || '',
       notes: item.notes || '',
+      priority: (item.priority || null) as ListPriority | null,
+      category: item.category || '',
     },
     validate: {
       name: (value) => (value.trim() ? null : t('list_name_required', 'Enter a name')),
@@ -61,7 +68,8 @@ export const ListItemForm = ({
       name: values.name.trim(),
       ...(kind === 'packing' && { quantity: Number(values.quantity) || 0 }),
       ...(kind !== 'idea' && { traveller: values.traveller || '' }),
-      ...(kind === 'todo' && { due: toStoredDay(values.due) || '' }),
+      ...(kind === 'todo' && { due: toStoredDay(values.due) || '', priority: values.priority || '' }),
+      ...(kind !== 'idea' && { category: values.category.trim() }),
       ...(kind === 'idea' && { link: values.link.trim() }),
       ...(kind !== 'packing' && { notes: values.notes.trim() }),
     });
@@ -115,6 +123,30 @@ export const ListItemForm = ({
             clearable
             key={form.key('due')}
             {...form.getInputProps('due')}
+          />
+        )}
+        {kind === 'todo' && (
+          <Select
+            label={t('list_priority', 'Priority')}
+            placeholder={t('list_priority_none', 'None')}
+            data={PRIORITIES.map((value) => ({ value, label: priorityLabel(t, value) }))}
+            clearable
+            key={form.key('priority')}
+            {...form.getInputProps('priority')}
+          />
+        )}
+        {kind !== 'idea' && (
+          <Autocomplete
+            label={t('list_category', 'Category')}
+            placeholder={
+              kind === 'packing'
+                ? t('list_category_packing_example', 'Clothes, documents')
+                : t('list_category_todo_example', 'Before leaving, on the way')
+            }
+            data={categories}
+            maxLength={60}
+            key={form.key('category')}
+            {...form.getInputProps('category')}
           />
         )}
         {kind === 'idea' && (

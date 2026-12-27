@@ -157,7 +157,7 @@ func seedFullTrip(t testing.TB, app core.App, owner *core.Record) *core.Record {
 	// created out of order, so that only the position can put them right
 	for _, item := range []map[string]any{
 		{"kind": "idea", "name": "See the Mona Lisa", "link": "https://louvre.example", "notes": "Go early", "activity": louvre.Id, "position": 3},
-		{"kind": "todo", "name": "Buy insurance", "done": true, "due": "2026-05-20 00:00:00.000Z", "position": 1},
+		{"kind": "todo", "name": "Buy insurance", "done": true, "due": "2026-05-20 00:00:00.000Z", "priority": "high", "category": "Before leaving", "position": 1},
 		{"kind": "packing", "name": "Socks", "quantity": 5, "traveller": profile.Id, "position": 2},
 	} {
 		item["trip"] = trip.Id
@@ -324,6 +324,9 @@ func TestExportImportRoundTrip(t *testing.T) {
 		todo, packing, idea := items[0], items[1], items[2]
 		if todo.Kind != "todo" || todo.Name != "Buy insurance" || !todo.Done || todo.Due.String() != "2026-05-20 00:00:00.000Z" {
 			t.Errorf("to-do = %+v", todo)
+		}
+		if todo.Priority != "high" || todo.Category != "Before leaving" {
+			t.Errorf("the to-do lost its priority or category: %+v", todo)
 		}
 		if packing.Kind != "packing" || packing.Quantity != 5 || packing.Done ||
 			packing.Traveller != imported.GetStringSlice("travellers")[0] {

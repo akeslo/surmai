@@ -8,6 +8,19 @@
   }
 }
 
+/* The name of a group, with how much of it is done */
+.category {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 10px 14px 4px;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+  color: var(--mantine-color-dimmed);
+  overflow-wrap: anywhere;
+}
+
 /* A row: the entry | its details | actions. On a phone the details go under the entry. */
 .row {
   display: grid;

@@ -181,6 +181,8 @@ func ListItems(app core.App, trip *core.Record) []*bt.ListItem {
 			Due:       r.GetDateTime("due"),
 			Link:      r.GetString("link"),
 			Notes:     r.GetString("notes"),
+			Priority:  r.GetString("priority"),
+			Category:  r.GetString("category"),
 			Activity:  r.GetString("activity"),
 			Position:  r.GetFloat("position"),
 		})

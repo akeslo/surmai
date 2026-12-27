@@ -84,6 +84,8 @@ export type Expense = Entity & {
 
 export type ListKind = 'todo' | 'packing' | 'idea';
 
+export type ListPriority = 'high' | 'medium' | 'low';
+
 /** An entry of a trip's to-do, packing or idea list, or a note about one of its days. */
 export type TripListItem = Entity & {
   trip: string;
@@ -98,6 +100,10 @@ export type TripListItem = Entity & {
   due?: string;
   link?: string;
   notes?: string;
+  /** To-dos only; empty is neither more nor less important */
+  priority?: ListPriority | '';
+  /** What to-dos and things to pack are grouped under; empty for no group */
+  category?: string;
   /** The activity an idea became */
   activity?: string;
   /** What the entries are ordered by */

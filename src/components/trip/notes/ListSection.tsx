@@ -15,6 +15,7 @@ import { ListItemForm } from '@src/components/trip/notes/ListItemForm.tsx';
 import { ListItemRow } from '@src/components/trip/notes/ListItemRow.tsx';
 import classes from '@src/components/trip/notes/Lists.module.css';
 import { SectionItem } from '@src/components/trip/Section.tsx';
+import { categoriesOf, groupItems } from '@src/lib/listGroups.ts';
 import { readEntry } from '@src/lib/tripLists.ts';
 
 import type { TripLists } from '@src/components/trip/notes/useTripLists.ts';
@@ -107,6 +108,7 @@ export const ListSection = ({
   const activeFilter = people.includes(filter) ? filter : EVERYTHING;
   const belongsTo = (person: string) => (item: TripListItem) => (item.traveller || SHARED) === person;
   const shown = activeFilter === EVERYTHING ? items : items.filter(belongsTo(activeFilter));
+  const groups = shown.length === 0 ? [] : kind === 'idea' ? [{ category: '', items: shown }] : groupItems(shown);
   const personName = (person: string) => (person === SHARED ? t('list_shared', 'Shared') : travellerName(person));
 
   const add = async (event: FormEvent) => {
@@ -124,7 +126,7 @@ export const ListSection = ({
   const remove = async (item: TripListItem) => {
     onUsed();
     if (!(await lists.remove(item.id))) return;
-    const { name, done, quantity, traveller, due, link, notes, activity, position } = item;
+    const { name, done, quantity, traveller, due, link, notes, priority, category, activity, position } = item;
     const id = `list-item-deleted-${item.id}`;
     notifications.show({
       id,
@@ -140,7 +142,9 @@ export const ListSection = ({
             variant="light"
             onClick={() => {
               notifications.hide(id);
-              void lists.add({ kind, name, done, quantity, traveller, due, link, notes, activity, position });
+              void lists.add({
+                kind, name, done, quantity, traveller, due, link, notes, priority, category, activity, position,
+              });
             }}
           >
             {t('undo', 'Undo')}
@@ -203,15 +207,25 @@ export const ListSection = ({
         </div>
       )}
 
-      {shown.length > 0 && (
-        <ul className={classes.rows} aria-label={text.title}>
-          {shown.map((item) =>
+      {groups.map((group) => (
+        <div key={group.category.toLowerCase()}>
+          {groups.length + (group.category ? 1 : 0) > 1 && (
+            <h3 className={classes.category}>
+              {group.category || t('list_no_category', 'Without a category')}
+              <span className="surmai-numbers">
+                {group.items.filter(isDone).length}/{group.items.length}
+              </span>
+            </h3>
+          )}
+          <ul className={classes.rows} aria-label={group.category ? `${text.title}: ${group.category}` : text.title}>
+          {group.items.map((item) =>
             editingId === item.id && canEdit ? (
               <li key={item.id}>
                 <ListItemForm
                   item={item}
                   travellers={travellers}
                   travellerName={travellerName}
+                  categories={categoriesOf(items)}
                   onCancel={() => setEditingId(undefined)}
                   onSave={async (values) => {
                     const saved = await lists.update(item.id, values);
@@ -237,8 +251,9 @@ export const ListSection = ({
               />
             )
           )}
-        </ul>
-      )}
+          </ul>
+        </div>
+      ))}
 
       {canEdit && (
         <form className={classes.add} onSubmit={add}>

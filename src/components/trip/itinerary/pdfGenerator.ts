@@ -10,6 +10,7 @@ import {
   buildTransportationIndex,
   itineraryDays,
 } from '@src/components/trip/itinerary/helper.ts';
+import { priorityLabel } from '@src/components/trip/notes/priorityLabel.ts';
 import { dayNotesByDay, dayNoteText, daysWithNotes } from '@src/lib/dayNotes.ts';
 import { dayString } from '@src/lib/localTime.ts';
 import { countNights } from '@src/lib/time.ts';
@@ -640,14 +641,20 @@ const lists = (items: TripListItem[], activities: Activity[], tripTravellers: Tr
     ...(todos.length ? sectionHeading(t('list_todo', 'To-do')) : []),
     ...todos.map((item) => {
       const due = item.due ? t('list_due_on', 'Due {{date}}', { date: dayjs(dayString(item.due)).format('ll') }) : '';
-      return listLine(item, [nameOf(item.traveller), due, item.notes].filter(Boolean).join('  ·  '));
+      return listLine(item, [
+        item.category,
+        item.priority && t('list_priority_is', 'Priority: {{priority}}', { priority: priorityLabel(t, item.priority) }),
+        nameOf(item.traveller),
+        due,
+        item.notes,
+      ].filter(Boolean).join('  ·  '));
     }),
     ...(packing.length ? sectionHeading(t('list_packing', 'Packing')) : []),
     ...people.flatMap((person) => [
       ...(people.length > 1 || person
         ? [{ text: person || t('list_shared', 'Shared'), bold: true, color: INK, margin: [0, 5, 0, 1] } as Content]
         : []),
-      ...packing.filter((item) => nameOf(item.traveller) === person).map((item) => listLine(item, '')),
+      ...packing.filter((item) => nameOf(item.traveller) === person).map((item) => listLine(item, item.category || '')),
     ]),
     ...(ideas.length ? sectionHeading(t('list_ideas', 'Ideas')) : []),
     ...ideas.map((item) => listLine(item, [item.notes, item.link].filter(Boolean).join('  ·  '))),

@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 
 import { NotSyncedBadge } from '@src/components/offline/NotSyncedBadge.tsx';
 import classes from '@src/components/trip/notes/Lists.module.css';
+import { priorityLabel } from '@src/components/trip/notes/priorityLabel.ts';
 import { entryLink } from '@src/lib/tripLinks.ts';
 import { dueState, linkLabel } from '@src/lib/tripLists.ts';
 
@@ -86,6 +87,18 @@ export const ListItemRow = ({
       </div>
 
       <div className={classes.meta}>
+        {item.priority && !item.done && (
+          <Badge
+            size="sm"
+            variant="light"
+            tt="none"
+            flex="none"
+            color={{ high: 'red', medium: 'yellow', low: 'gray' }[item.priority]}
+            aria-label={t('list_priority_is', 'Priority: {{priority}}', { priority: priorityLabel(t, item.priority) })}
+          >
+            {priorityLabel(t, item.priority)}
+          </Badge>
+        )}
         {person && <span>{person}</span>}
         {due && (
           <Badge
