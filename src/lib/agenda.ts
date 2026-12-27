@@ -1,12 +1,14 @@
 import dayjs from 'dayjs';
 
 import { departureZone, stayZone } from '@src/lib/bookingZones.ts';
+import { placeInDay } from '@src/lib/dayOrder.ts';
 import { instant } from '@src/lib/localTime.ts';
 import { PASSPORT_VALIDITY_MONTHS, travelPassport } from '@src/lib/passports.ts';
 import { dueTodos } from '@src/lib/tripLists.ts';
 import { tripDays } from '@src/lib/tripPhase.ts';
 import { isUntimed } from '@src/lib/untimed.ts';
 
+import type { DayEntry } from '@src/lib/dayOrder.ts';
 import type { Activity, Lodging, Transportation, TravellerProfile, Trip, TripListItem } from '@src/types/trips.ts';
 import type { Dayjs } from 'dayjs';
 
@@ -17,7 +19,10 @@ export type AgendaEvent = {
   id: string;
   kind: AgendaKind;
   trip: Trip;
-  /** The moment it happens, for countdowns and ordering */
+  /**
+   * The moment it happens, for countdowns and ordering. Without a time it is
+   * only where the entry stands in its day, and nothing to count down to.
+   */
   at: Dayjs;
   /** The time on the clock where it happens, as the entry was saved */
   localTime: string;
@@ -48,21 +53,27 @@ const event = (
   trip: Trip,
   localTime: string | undefined,
   timezone: string | undefined,
-  entry: Partial<Pick<AgendaEvent, 'transportation' | 'lodging' | 'activity'>>,
-  untimed = false
+  item: DayEntry,
+  journeys: Transportation[]
 ): AgendaEvent | undefined => {
   if (!localTime || !dayjs(localTime).isValid()) {
     return undefined;
+  }
+  const untimed = isUntimed(item.entry, item.end || 'start');
+  let at = momentOf(localTime, timezone);
+  if (untimed) {
+    const day = dayjs(localTime).startOf('day');
+    at = momentOf(day.format('YYYY-MM-DDTHH:mm:ss'), timezone).add(placeInDay(item, day, journeys) - day.valueOf(), 'ms');
   }
   return {
     id,
     kind,
     trip,
-    at: momentOf(localTime, timezone),
+    at,
     localTime,
     day: dayjs(localTime).format('YYYY-MM-DD'),
     ...(untimed && { untimed }),
-    ...entry,
+    [item.kind]: item.entry,
   };
 };
 
@@ -84,21 +95,21 @@ export const buildAgenda = (entries: TripEntries[]): AgendaEvent[] => {
           trip,
           transportation.departureTime,
           departureZone(transportation),
-          { transportation },
-          isUntimed(transportation, 'start')
+          { kind: 'transportation', entry: transportation, end: 'start' },
+          transportations
         )
       );
     }
     for (const lodging of lodgings) {
       const timezone = stayZone(lodging);
       events.push(
-        event('check_in', `${lodging.id}-in`, trip, lodging.startDate, timezone, { lodging }, isUntimed(lodging, 'start')),
-        event('check_out', `${lodging.id}-out`, trip, lodging.endDate, timezone, { lodging }, isUntimed(lodging, 'end'))
+        event('check_in', `${lodging.id}-in`, trip, lodging.startDate, timezone, { kind: 'lodging', entry: lodging, end: 'start' }, transportations),
+        event('check_out', `${lodging.id}-out`, trip, lodging.endDate, timezone, { kind: 'lodging', entry: lodging, end: 'end' }, transportations)
       );
     }
     for (const activity of activities) {
       events.push(
-        event('activity', activity.id, trip, activity.startDate, stayZone(activity), { activity }, isUntimed(activity, 'start'))
+        event('activity', activity.id, trip, activity.startDate, stayZone(activity), { kind: 'activity', entry: activity }, transportations)
       );
     }
   }
@@ -108,8 +119,17 @@ export const buildAgenda = (entries: TripEntries[]): AgendaEvent[] => {
     .sort((a, b) => a.at.valueOf() - b.at.valueOf() || a.id.localeCompare(b.id));
 };
 
-/** The first thing still to come. */
-export const nextEvent = (agenda: AgendaEvent[], now: Dayjs = dayjs()) => agenda.find((e) => e.at.isAfter(now));
+/**
+ * The first thing still to come. Something without a time is that only on a day
+ * with nothing at a known time ahead, and until something later has begun.
+ */
+export const nextEvent = (agenda: AgendaEvent[], now: Dayjs = dayjs()) => {
+  const timed = agenda.find((e) => !e.untimed && e.at.isAfter(now));
+  const begun = agenda.map((e) => !e.untimed && !e.at.isAfter(now)).lastIndexOf(true);
+  const today = now.format('YYYY-MM-DD');
+  const untimed = agenda.slice(begun + 1).find((e) => e.untimed && e.day >= today);
+  return untimed && (!timed || untimed.day < timed.day) ? untimed : timed;
+};
 
 /** What happens on a calendar day, in time order. */
 export const eventsOnDay = (agenda: AgendaEvent[], tripId: string, day: Dayjs) => {

@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 
-import { isUntimed } from '@src/lib/untimed.ts';
+import { placeInDay } from '@src/lib/dayOrder.ts';
 
 import type { Activity, ItineraryLine, Lodging, Transportation, Trip } from '@src/types/trips.ts';
 import type { Dayjs } from 'dayjs';
@@ -104,32 +104,14 @@ const getDailyItinerary = (
 
 export type ItineraryDay = { day: Dayjs; lines: ItineraryLine[] };
 
-/**
- * When an entry happens on a given day: leaving or arriving, checking in or out.
- *
- * A stay or a rental car whose time is not known begins after the day's other
- * plans, such as the flight there, and ends before them.
- */
-const timeOn = (line: ItineraryLine, day: Dayjs) => {
-  if (line.itineraryType === 'lodging' || (line as Transportation).type === 'rental_car') {
-    const { startDate, departureTime } = line as Partial<Lodging & Transportation>;
-    const end = dayjs(startDate || departureTime).isSame(day, 'day') ? 'start' : 'end';
-    if (isUntimed(line as Lodging, end)) return (end === 'start' ? day.endOf('day') : day.startOf('day')).valueOf();
-  }
-  const on = (date?: string) => !!date && dayjs(date).isSame(day, 'day');
+/** Where an entry stands on a given day: when it leaves or arrives, or next to the flight it goes with. */
+const timeOn = (line: ItineraryLine, day: Dayjs, journeys: Transportation[]) => {
   if (line.itineraryType === 'transportation') {
-    const transportation = line as Transportation;
-    return dayjs(
-      on(transportation.departureTime) || !on(transportation.arrivalTime)
-        ? transportation.departureTime
-        : transportation.arrivalTime
-    ).valueOf();
+    return placeInDay({ kind: 'transportation', entry: line as Transportation }, day, journeys);
   }
-  if (line.itineraryType === 'lodging') {
-    const lodging = line as Lodging;
-    return dayjs(on(lodging.startDate) || !on(lodging.endDate) ? lodging.startDate : lodging.endDate).valueOf();
-  }
-  return dayjs((line as Activity).startDate).valueOf();
+  return line.itineraryType === 'lodging'
+    ? placeInDay({ kind: 'lodging', entry: line as Lodging }, day, journeys)
+    : placeInDay({ kind: 'activity', entry: line as Activity }, day, journeys);
 };
 
 /** The days an entry begins and ends on. */
@@ -176,7 +158,12 @@ export const itineraryDays = (
       !dayjs((line as Lodging).startDate).isSame(day, 'day') &&
       !dayjs((line as Lodging).endDate).isSame(day, 'day');
     // The rest in the order they happen that day: a check-out by its time, not the check-in's
-    const timed = shown.filter((line) => !midStay(line)).sort((a, b) => timeOn(a, day) - timeOn(b, day));
+    const journeys = shown.filter((line) => line.itineraryType === 'transportation') as Transportation[];
+    const timed = shown
+      .filter((line) => !midStay(line))
+      .map((line) => ({ line, at: timeOn(line, day, journeys) }))
+      .sort((a, b) => a.at - b.at)
+      .map(({ line }) => line);
     list.push({ day, lines: [...timed, ...shown.filter(midStay)] });
   }
   return list;

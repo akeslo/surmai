@@ -100,7 +100,7 @@ export const UpNextCard = ({ event }: { event: AgendaEvent }) => {
         </Title>
       )}
 
-      <Countdown to={event.at} />
+      {!event.untimed && <Countdown to={event.at} />}
 
       {event.kind === 'flight' && event.transportation && (
         <div className={classes.heroStatus}>
