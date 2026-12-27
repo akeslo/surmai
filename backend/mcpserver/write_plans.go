@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -23,7 +24,11 @@ import (
 
 const maxListItems = 100
 
+// longest name of a category, as the form allows
+const maxCategory = 60
+
 var listKinds = []string{"todo", "packing", "idea"}
+var priorities = []string{"high", "medium", "low"}
 
 // ---- add_list_items
 
@@ -42,6 +47,8 @@ type NewListItem struct {
 	Due       string `json:"due,omitempty" jsonschema:"todo only: the day it is due, as YYYY-MM-DD"`
 	Link      string `json:"link,omitempty" jsonschema:"idea only: a web address"`
 	Notes     string `json:"notes,omitempty" jsonschema:"todo and idea only"`
+	Priority  string `json:"priority,omitempty" jsonschema:"todo only: high, medium or low"`
+	Category  string `json:"category,omitempty" jsonschema:"todo and packing only: what the entry is grouped under, such as Clothes or Documents. Use a category that is on the list already where one fits"`
 }
 
 type AddListItemsOutput struct {
@@ -137,6 +144,8 @@ func (item NewListItem) values(kind string, names map[string]string) (map[string
 		{"due", item.Due != "", []string{"todo"}},
 		{"link", item.Link != "", []string{"idea"}},
 		{"notes", item.Notes != "", []string{"todo", "idea"}},
+		{"priority", item.Priority != "", []string{"todo"}},
+		{"category", item.Category != "", []string{"todo", "packing"}},
 	} {
 		if field.given && !slices.Contains(field.lists, kind) {
 			return nil, fmt.Errorf("%s is not used on the %s list, only on: %s", field.name, kind, strings.Join(field.lists, ", "))
@@ -167,6 +176,17 @@ func (item NewListItem) values(kind string, names map[string]string) (map[string
 	}
 	values["link"] = link
 	values["notes"] = strings.TrimSpace(item.Notes)
+
+	priority := strings.ToLower(strings.TrimSpace(item.Priority))
+	if priority != "" && !slices.Contains(priorities, priority) {
+		return nil, fmt.Errorf("priority must be one of %s", strings.Join(priorities, ", "))
+	}
+	values["priority"] = priority
+	category := strings.Join(strings.Fields(item.Category), " ")
+	if utf8.RuneCountInString(category) > maxCategory {
+		return nil, fmt.Errorf("category can have at most %d characters", maxCategory)
+	}
+	values["category"] = category
 	return values, nil
 }
 
@@ -280,7 +300,10 @@ type AddActivityInput struct {
 	Currency         string   `json:"currency,omitempty" jsonschema:"the ISO 4217 currency code of amount, such as EUR"`
 	Status           string   `json:"status,omitempty" jsonschema:"pending while it still has to be booked or confirmed, else confirmed. Leave out when nothing has to be booked"`
 	Travellers       []string `json:"travellers,omitempty" jsonschema:"who it is for, by name as get_trip gives them. Leave out for everyone"`
+	Type             string   `json:"type,omitempty" jsonschema:"restaurant for a table or a meal. Leave out for any other activity"`
+	PartySize        int      `json:"partySize,omitempty" jsonschema:"restaurant only: for how many people the table is"`
 	IdeaId           string   `json:"ideaId,omitempty" jsonschema:"the id of the entry of the trip's idea list this plans, from get_trip. Its name, link and notes are used where those are left out here"`
+	Position
 }
 
 type AddActivityOutput struct {
@@ -318,6 +341,20 @@ func planActivity(_ context.Context, c *caller, in AddActivityInput) (AddActivit
 		if cost, err = costFrom(in.Amount, in.Currency); err != nil {
 			return AddActivityOutput{}, err
 		}
+	}
+	kind, err := activityType(in.Type)
+	if err != nil {
+		return AddActivityOutput{}, err
+	}
+	metadata := map[string]any{}
+	if place != nil {
+		metadata["place"] = place
+	}
+	if err := setPartySize(metadata, kind, &in.PartySize); err != nil {
+		return AddActivityOutput{}, err
+	}
+	if err := in.Position.set(metadata); err != nil {
+		return AddActivityOutput{}, err
 	}
 	name, description := strings.TrimSpace(in.Name), strings.TrimSpace(in.Description)
 
@@ -366,7 +403,7 @@ func planActivity(_ context.Context, c *caller, in AddActivityInput) (AddActivit
 			expense.Set("name", "Activity: "+name)
 			expense.Set("cost", cost)
 			expense.Set("occurredOn", start)
-			expense.Set("category", "activities")
+			expense.Set("category", activityCategory(kind))
 			if err := txApp.Save(expense); err != nil {
 				return fmt.Errorf("could not save the cost: %w", err)
 			}
@@ -387,8 +424,9 @@ func planActivity(_ context.Context, c *caller, in AddActivityInput) (AddActivit
 		if !end.IsZero() {
 			activity.Set("endDate", end)
 		}
-		if place != nil {
-			activity.Set("metadata", map[string]any{"place": place})
+		activity.Set("type", kind)
+		if len(metadata) > 0 {
+			activity.Set("metadata", metadata)
 		}
 		if err := txApp.Save(activity); err != nil {
 			return fmt.Errorf("could not save the activity: %w", err)

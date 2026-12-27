@@ -44,6 +44,7 @@ type TransportationFields struct {
 	Amount             *float64  `json:"amount,omitempty" jsonschema:"what it costs, which is kept as an expense of the trip. 0 removes the cost"`
 	Currency           *string   `json:"currency,omitempty" jsonschema:"the ISO 4217 currency code of amount, such as EUR"`
 	Travellers         *[]string `json:"travellers,omitempty" jsonschema:"who it is for, by name as get_trip gives them. Leave out for everyone"`
+	Position
 }
 
 type AddTransportationInput struct {
@@ -77,6 +78,7 @@ type LodgingFields struct {
 	Amount           *float64  `json:"amount,omitempty" jsonschema:"what it costs, which is kept as an expense of the trip. 0 removes the cost"`
 	Currency         *string   `json:"currency,omitempty" jsonschema:"the ISO 4217 currency code of amount, such as EUR"`
 	Travellers       *[]string `json:"travellers,omitempty" jsonschema:"who it is for, by name as get_trip gives them. Leave out for everyone"`
+	Position
 }
 
 type AddLodgingInput struct {
@@ -111,6 +113,9 @@ type UpdateActivityInput struct {
 	Amount           *float64  `json:"amount,omitempty" jsonschema:"what it costs, which is kept as an expense of the trip. 0 removes the cost"`
 	Currency         *string   `json:"currency,omitempty" jsonschema:"the ISO 4217 currency code of amount, such as EUR"`
 	Travellers       *[]string `json:"travellers,omitempty" jsonschema:"who it is for, by name as get_trip gives them"`
+	Type             *string   `json:"type,omitempty" jsonschema:"restaurant for a table or a meal, empty for any other activity"`
+	PartySize        *int      `json:"partySize,omitempty" jsonschema:"restaurant only: for how many people the table is, 0 for none given"`
+	Position
 }
 
 type UpdateActivityOutput struct {
@@ -187,6 +192,12 @@ func (in TransportationFields) apply(app core.App, trip, r *core.Record, metadat
 	}
 	if in.TripDestination != nil && !atPlace {
 		return errors.New("tripDestination is only used for a rental car or parking")
+	}
+	if (in.Latitude != nil || in.Longitude != nil) && !atPlace {
+		return errors.New("latitude and longitude are only used for a rental car or parking")
+	}
+	if err := in.Position.set(metadata); err != nil {
+		return err
 	}
 
 	// a rental comes back to where it was picked up, and a parked car stays
@@ -304,6 +315,9 @@ func (c *caller) saveLodging(tripId, id, kind string, in LodgingFields) (Lodging
 			if r.GetString("name") == "" || r.GetString("address") == "" {
 				return errors.New("name and address are required")
 			}
+			if err := in.Position.set(metadata); err != nil {
+				return err
+			}
 			if in.Destination != nil || r.IsNew() {
 				return setPlace(trip, metadata, in.Destination)
 			}
@@ -321,6 +335,13 @@ func updateActivity(_ context.Context, c *caller, in UpdateActivityInput) (Updat
 	if in.Id == "" {
 		return UpdateActivityOutput{}, errors.New("id is required")
 	}
+	var kind string
+	if in.Type != nil {
+		var err error
+		if kind, err = activityType(*in.Type); err != nil {
+			return UpdateActivityOutput{}, err
+		}
+	}
 	saved, index, err := c.saveBooking(bookingChange{
 		tripId: in.TripId, id: in.Id, collection: "activities", noun: "activity", category: "activities",
 		start: in.Start, end: in.End, startName: "start", endName: "end",
@@ -332,6 +353,15 @@ func updateActivity(_ context.Context, c *caller, in UpdateActivityInput) (Updat
 			setField(r, "confirmationCode", in.ConfirmationCode)
 			if r.GetString("name") == "" {
 				return errors.New("name is required")
+			}
+			if in.Type != nil {
+				r.Set("type", kind)
+			}
+			if err := setPartySize(metadata, r.GetString("type"), in.PartySize); err != nil {
+				return err
+			}
+			if err := in.Position.set(metadata); err != nil {
+				return err
 			}
 			if in.Destination != nil {
 				return setPlace(trip, metadata, in.Destination)
@@ -365,6 +395,13 @@ type bookingChange struct {
 	// apply sets the fields that only this kind of booking has
 	apply       func(app core.App, trip, r *core.Record, metadata map[string]any) error
 	expenseName func(r *core.Record, metadata map[string]any) string
+}
+
+func (change bookingChange) categoryOf(r *core.Record) string {
+	if change.collection == "activities" {
+		return activityCategory(r.GetString("type"))
+	}
+	return change.category
 }
 
 // saveBooking saves a change to a booking and its cost, all of it or nothing.
@@ -571,7 +608,7 @@ func (change bookingChange) saveCost(app core.App, record *core.Record, metadata
 		expense.Set("trip", record.GetString("trip"))
 		expense.Set("name", change.expenseName(record, metadata))
 		expense.Set("occurredOn", record.GetDateTime(untimed.Collections[change.collection][untimed.Start]))
-		expense.Set("category", change.category)
+		expense.Set("category", change.categoryOf(record))
 	} else if err := refuseSplit(expense); err != nil {
 		return err
 	}

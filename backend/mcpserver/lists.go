@@ -23,6 +23,8 @@ type ListItem struct {
 	Due       string `json:"due,omitempty" jsonschema:"the day it is due, YYYY-MM-DD"`
 	Link      string `json:"link,omitempty"`
 	Notes     string `json:"notes,omitempty"`
+	Priority  string `json:"priority,omitempty" jsonschema:"high, medium or low"`
+	Category  string `json:"category,omitempty"`
 }
 
 func (c *caller) lists(trip *core.Record) (*Lists, error) {
@@ -83,6 +85,8 @@ func toListItem(r *core.Record, names map[string]string) ListItem {
 		Due:       localDate(r.GetDateTime("due")),
 		Link:      r.GetString("link"),
 		Notes:     r.GetString("notes"),
+		Priority:  r.GetString("priority"),
+		Category:  r.GetString("category"),
 	}
 	if r.GetString("kind") == "idea" {
 		item.Done = r.GetString("activity") != ""

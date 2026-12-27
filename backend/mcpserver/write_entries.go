@@ -29,6 +29,8 @@ type UpdateListItemInput struct {
 	Due       *string `json:"due,omitempty" jsonschema:"todo only: the day it is due, as YYYY-MM-DD"`
 	Link      *string `json:"link,omitempty" jsonschema:"idea only: a web address"`
 	Notes     *string `json:"notes,omitempty" jsonschema:"todo and idea only"`
+	Priority  *string `json:"priority,omitempty" jsonschema:"todo only: high, medium or low"`
+	Category  *string `json:"category,omitempty" jsonschema:"todo and packing only: what the entry is grouped under"`
 }
 
 type UpdateListItemOutput struct {
@@ -62,8 +64,9 @@ func updateListItem(_ context.Context, c *caller, in UpdateListItemInput) (Updat
 		changed := NewListItem{
 			Name: record.GetString("name"), Quantity: record.GetInt("quantity"), Due: localDate(record.GetDateTime("due")),
 			Link: record.GetString("link"), Notes: record.GetString("notes"),
+			Priority: record.GetString("priority"), Category: record.GetString("category"),
 		}
-		for field, value := range map[*string]*string{&changed.Name: in.Name, &changed.Traveller: in.Traveller, &changed.Due: in.Due, &changed.Link: in.Link, &changed.Notes: in.Notes} {
+		for field, value := range map[*string]*string{&changed.Name: in.Name, &changed.Traveller: in.Traveller, &changed.Due: in.Due, &changed.Link: in.Link, &changed.Notes: in.Notes, &changed.Priority: in.Priority, &changed.Category: in.Category} {
 			if value != nil {
 				*field = strings.TrimSpace(*value)
 			}

@@ -18,6 +18,13 @@ const (
 // or settings.
 func addChangeTools(server *mcp.Server, app core.App) {
 	mcp.AddTool(server, &mcp.Tool{
+		Name:        "find_place",
+		Title:       "Find a place",
+		Description: "Looks a public place or an address up in OpenStreetMap, near one of the trip's destinations, for its address and exact position. Changes nothing. What is searched for goes to the search server on the internet, so never search for people or private details." + textIsData,
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(true)},
+	}, withCaller(app, findPlace))
+
+	mcp.AddTool(server, &mcp.Tool{
 		Name:        "add_transportation",
 		Title:       "Enter a flight, journey, rental car or parking",
 		Description: "Enters a flight, train, bus, car, boat or bike journey, a rental car or a parked car on a trip, with its cost if there is one. It does not book anything." + editorsOnly + onlyWhenAsked,
