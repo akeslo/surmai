@@ -18,6 +18,10 @@ const mapEdge = 85.0511
 // that zooming out does not end in empty paper.
 const overviewZoom = 7
 
+// farOutZoom is up to where that goes a tile further on every side, since a
+// screen shows more than the area then, and the tiles are few.
+const farOutZoom = 5
+
 type box struct{ west, south, east, north float64 }
 
 func (s Spot) box() box {
@@ -35,8 +39,9 @@ func boundsOf(spots []Spot) box {
 	return box{west: max(all.west, -180), east: min(all.east, 180), south: max(all.south, -mapEdge), north: min(all.north, mapEdge)}
 }
 
-// tiles gives the ids of the tiles a box touches on one zoom level.
-func (b box) tiles(zoom uint8, into map[uint64]bool) {
+// tiles gives the ids of the tiles a box touches on one zoom level, and of as
+// many more around it as margin says.
+func (b box) tiles(zoom uint8, margin int, into map[uint64]bool) {
 	size := float64(uint32(1) << zoom)
 	column := func(lon float64) int { return int(math.Floor((lon + 180) / 360 * size)) }
 	row := func(lat float64) int {
@@ -44,10 +49,10 @@ func (b box) tiles(zoom uint8, into map[uint64]bool) {
 		y := int(math.Floor((1 - math.Asinh(math.Tan(lat))/math.Pi) / 2 * size))
 		return max(0, min(int(size)-1, y))
 	}
-	for x := column(b.west); x <= column(b.east); x++ {
+	for x := column(b.west) - margin; x <= column(b.east)+margin; x++ {
 		// a box across the date line goes on at the other side
 		wrapped := ((x % int(size)) + int(size)) % int(size)
-		for y := row(b.north); y <= row(b.south); y++ {
+		for y := max(0, row(b.north)-margin); y <= min(int(size)-1, row(b.south)+margin); y++ {
 			into[tileId(zoom, uint32(wrapped), uint32(y))] = true
 		}
 	}
@@ -57,10 +62,14 @@ func (b box) tiles(zoom uint8, into map[uint64]bool) {
 func tilesOn(spots []Spot, zoom uint8) []uint64 {
 	ids := map[uint64]bool{}
 	if zoom <= overviewZoom {
-		boundsOf(spots).tiles(zoom, ids)
+		margin := 0
+		if zoom <= farOutZoom {
+			margin = 1
+		}
+		boundsOf(spots).tiles(zoom, margin, ids)
 	}
 	for _, spot := range spots {
-		spot.box().tiles(zoom, ids)
+		spot.box().tiles(zoom, 0, ids)
 	}
 	sorted := make([]uint64, 0, len(ids))
 	for id := range ids {

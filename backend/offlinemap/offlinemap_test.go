@@ -215,7 +215,7 @@ func TestTheLimitIsKept(t *testing.T) {
 
 func TestABoxAcrossTheDateLine(t *testing.T) {
 	ids := map[uint64]bool{}
-	Spot{Latitude: 0.5, Longitude: 179.99, Kilometers: 5}.box().tiles(3, ids)
+	Spot{Latitude: 0.5, Longitude: 179.99, Kilometers: 5}.box().tiles(3, 0, ids)
 	if len(ids) != 2 || !ids[tileId(3, 7, 3)] || !ids[tileId(3, 0, 3)] {
 		t.Errorf("tiles %v", ids)
 	}

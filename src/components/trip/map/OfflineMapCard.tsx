@@ -186,7 +186,9 @@ export const OfflineMapCard = ({
               leftSection={<IconCloudDownload size={16} />}
               onClick={() => void make()}
             >
-              {t('offline_map_make', 'Save a new one ({{size}})', { size: megabytes(size.bytes) })}
+              {ready || saved
+                ? t('offline_map_make', 'Save a new one ({{size}})', { size: megabytes(size.bytes) })
+                : t('offline_map_make_first', 'Save on this device ({{size}})', { size: megabytes(size.bytes) })}
             </Button>
           )}
           {saved && (

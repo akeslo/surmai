@@ -30,6 +30,11 @@ import type { Trip } from '@src/types/trips.ts';
 // Draws streets itself, which takes code that nobody needs while the tile server is there
 const SavedMapLayer = lazy(() => import('@src/components/maps/SavedMapLayer.tsx'));
 
+/** A journey is between two places, which its form asks for; one place cannot be looked up for it. */
+const hasOnePlace = ({ entryType, kind, missing }: UnplacedEntry) =>
+  (missing === 'place' || missing === 'exact') &&
+  (entryType !== 'transportation' || kind === 'rental_car' || kind === 'parking');
+
 export const TripMap = ({ trip }: { trip: Trip }) => {
   const { t } = useTranslation();
   const tripId = trip.id;
@@ -61,6 +66,8 @@ export const TripMap = ({ trip }: { trip: Trip }) => {
           .map((marker): UnplacedEntry => ({ ...marker, missing: 'exact' }))
       : []),
   ];
+
+  const inTown = toFind.some((entry) => entry.missing === 'exact');
 
   const legend = (['transportation', 'lodging', 'activity'] as const).map((type) => (
     <span key={type} className={classes.chip}>
@@ -134,14 +141,21 @@ export const TripMap = ({ trip }: { trip: Trip }) => {
           <Group gap={6} mb={2}>
             <IconMapPinOff size={14} color="var(--mantine-color-dimmed)" />
             <Title order={3} className={classes.cardTitle}>
-              {t('trip_map_not_on_map', 'Not on the map')}
+              {inTown
+                ? t('trip_map_not_exact', 'Without an exact place')
+                : t('trip_map_not_on_map', 'Not on the map')}
             </Title>
           </Group>
           <Text size="xs" c="dimmed" mb="xs">
-            {t(
-              'trip_map_not_on_map_desc',
-              'These entries have no place with coordinates. Pick a place, airport or destination when editing them to show them here.'
-            )}
+            {inTown
+              ? t(
+                  'trip_map_not_exact_desc',
+                  'With their exact place, these entries stand where they are on the map and count in the way through a day.'
+                )
+              : t(
+                  'trip_map_not_on_map_desc',
+                  'These entries have no place with coordinates. Pick a place, airport or destination when editing them to show them here.'
+                )}
           </Text>
           <div role="list">
             {toFind.map((entry) => {
@@ -163,7 +177,7 @@ export const TripMap = ({ trip }: { trip: Trip }) => {
                       {kindLabel(t, entry)} · {missingLabel(t, entry)}
                     </Text>
                   </div>
-                  {(entry.missing === 'place' || entry.missing === 'exact') && (
+                  {hasOnePlace(entry) && (
                     <div className={classes.find}>
                       <FindOnMap trip={trip} entry={entry} />
                     </div>
