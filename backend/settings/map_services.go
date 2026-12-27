@@ -14,6 +14,10 @@ const (
 	DayRoutesKey = "day_routes"
 	// DefaultDayRoutesURL is suggested in the same way. {mode} becomes car, foot or bike.
 	DefaultDayRoutesURL = "https://routing.openstreetmap.de/routed-{mode}/route/v1/driving"
+
+	OfflineMapsKey = "offline_maps"
+	// DefaultOfflineMapsURL is suggested in the same way. {latest} becomes the day of the newest build.
+	DefaultOfflineMapsURL = "https://build.protomaps.com/{latest}.pmtiles"
 )
 
 // MapService is a service on another server that maps make use of. Each is off
@@ -43,4 +47,9 @@ func FetchPlaceSearch(app core.App) MapService {
 // FetchDayRoutes returns the OSRM server that the way between stops comes from.
 func FetchDayRoutes(app core.App) MapService {
 	return fetchMapService(app, DayRoutesKey, DefaultDayRoutesURL)
+}
+
+// FetchOfflineMaps returns the PMTiles archive that maps to take along are cut out of.
+func FetchOfflineMaps(app core.App) MapService {
+	return fetchMapService(app, OfflineMapsKey, DefaultOfflineMapsURL)
 }

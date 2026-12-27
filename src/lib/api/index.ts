@@ -206,5 +206,14 @@ export {
   type ExploreSearch,
 } from '@src/lib/api/pocketbase/explore.ts';
 
+export {
+  downloadOfflineMap,
+  getOfflineMap,
+  makeOfflineMap,
+  measureOfflineMap,
+  type OfflineMapInfo,
+  type OfflineMapProblem,
+  type OfflineMapSize,
+} from '@src/lib/api/pocketbase/offlineMap.ts';
 export { findDayRoute, type DayRoute, type TravelMode } from '@src/lib/api/pocketbase/dayRoute.ts';
 export { findPlaces, saveLocation, type FoundPlace } from '@src/lib/api/pocketbase/placeSearch.ts';

@@ -34,6 +34,8 @@ export type SiteSettings = {
   placeSearchEnabled?: boolean;
   /** The way between the stops of a day can be asked for */
   dayRoutesEnabled?: boolean;
+  /** Maps of a trip's area can be made to keep on a device */
+  offlineMapsEnabled?: boolean;
   /** Notifications can be turned on for phones and computers */
   pushNotificationsEnabled?: boolean;
 };

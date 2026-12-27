@@ -8,6 +8,7 @@ import (
 	"backend/mcpserver"
 	"backend/middleware"
 	"backend/notices"
+	"backend/offlinemap"
 	"backend/passports"
 	R "backend/routes"
 	"backend/timezones"
@@ -106,6 +107,10 @@ func (surmai *SurmaiApp) RegisterRoutes(app core.App) {
 		// It changes nothing, so reading the trip is enough
 		tripRoutes.POST("/day-route", R.FindDayRoute).
 			Bind(middleware.RequireTripReadAccess()).Unbind(middleware.RequireTripAccessId)
+		tripRoutes.GET("/offline-map", R.GetOfflineMap)
+		tripRoutes.POST("/offline-map", R.MakeOfflineMap)
+		tripRoutes.POST("/offline-map/measure", R.MeasureOfflineMap)
+		tripRoutes.GET("/offline-map/file", R.DownloadOfflineMap)
 
 		// MCP server, for connecting an AI assistant to the user's trips. It
 		// authenticates with personal access tokens rather than sessions, and
@@ -205,6 +210,8 @@ func (surmai *SurmaiApp) RegisterEventHooks(app core.App) {
 
 	app.OnRecordEnrich("trips").BindFunc(hooks.AddTripAccessAttribute)
 	app.OnRecordUpdate("activities", "lodgings", "transportations").BindFunc(hooks.KeepLocation)
+	app.OnRecordAfterDeleteSuccess("trips").BindFunc(offlinemap.Forget)
+	app.OnBackupCreate().BindFunc(offlinemap.LeaveOutOfBackup)
 	app.OnRecordValidate("trip_list_items").BindFunc(hooks.CheckListItem)
 	app.OnRecordUpdateRequest("trip_list_items").BindFunc(hooks.RestrictListItemUpdate)
 
