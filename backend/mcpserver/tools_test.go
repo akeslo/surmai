@@ -423,6 +423,32 @@ func TestItineraryHasTheNotesOfADay(t *testing.T) {
 	}
 }
 
+// A stay with family begins once the day's journey there is over, and ends
+// before the journey back.
+func TestStaysWithoutATimeComeAfterTheJourneyThere(t *testing.T) {
+	s := newServer(t)
+	lodging, _ := s.app.FindRecordById("lodgings", lodgingId)
+	lodging.Set("untimed", []string{"start", "end"})
+	if err := s.app.Save(lodging); err != nil {
+		t.Fatal(err)
+	}
+	testutil.CreateRecord(t, s.app, "transportations", map[string]any{
+		"trip": tripId, "type": "train", "origin": "Paris", "destination": "Lyon", "departureTime": "2096-06-04 08:00:00.000Z", "arrivalTime": "2096-06-04 10:00:00.000Z",
+	})
+
+	var out mcpserver.ItineraryOutput
+	s.ok(tokens["owner"], "get_itinerary", map[string]any{"tripId": tripId}, &out)
+	order := map[string]string{}
+	for _, day := range out.Days {
+		for _, entry := range day.Entries {
+			order[day.Date] += entry.Event + " "
+		}
+	}
+	if order["2096-06-01"] != "departure check-in " || order["2096-06-04"] != "check-out departure " {
+		t.Errorf("unexpected order %v", order)
+	}
+}
+
 func TestListExpenses(t *testing.T) {
 	s := newServer(t)
 

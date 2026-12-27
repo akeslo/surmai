@@ -239,6 +239,19 @@ describe('itineraryDays', () => {
     expect(ids(3)).toEqual(['car', 'hotel', 'home']);
   });
 
+  it('puts a stay without a time after the journey there and before the one back', () => {
+    const flightThere = { ...flightHome, id: 'there', departureTime: '2026-06-01T07:00:00', arrivalTime: '2026-06-01T10:00:00' };
+    const family = { ...hotel, startDate: '2026-06-01T00:00:00', endDate: '2026-06-04T23:59:00', untimed: ['start', 'end'] };
+    const [first, , , last] = itineraryDays(
+      trip,
+      buildTransportationIndex([flightHome, flightThere as unknown as Transportation]),
+      buildLodgingIndex([family as unknown as Lodging]),
+      {}
+    );
+    expect(first.lines.map((line) => line.id)).toEqual(['there', 'hotel']);
+    expect(last.lines.map((line) => line.id)).toEqual(['hotel', 'home']);
+  });
+
   it('adds only the days on which something outside the trip begins or ends', () => {
     const wrongYear = { id: 'typo', name: 'Typo', startDate: '2024-06-02T10:00:00' } as unknown as Activity;
     const longStay = { ...hotel, id: 'long', startDate: '2025-01-01T15:00:00' } as unknown as Lodging;

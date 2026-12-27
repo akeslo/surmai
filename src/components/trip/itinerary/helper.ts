@@ -1,5 +1,7 @@
 import dayjs from 'dayjs';
 
+import { isUntimed } from '@src/lib/untimed.ts';
+
 import type { Activity, ItineraryLine, Lodging, Transportation, Trip } from '@src/types/trips.ts';
 import type { Dayjs } from 'dayjs';
 
@@ -105,8 +107,18 @@ const isKeptCar = ({ type }: Transportation) => type === 'rental_car' || type ==
 
 export type ItineraryDay = { day: Dayjs; lines: ItineraryLine[] };
 
-/** When an entry happens on a given day: leaving or arriving, checking in or out. */
+/**
+ * When an entry happens on a given day: leaving or arriving, checking in or out.
+ *
+ * A stay or a rental car whose time is not known begins after the day's other
+ * plans, such as the flight there, and ends before them.
+ */
 const timeOn = (line: ItineraryLine, day: Dayjs) => {
+  if (line.itineraryType === 'lodging' || (line as Transportation).type === 'rental_car') {
+    const { startDate, departureTime } = line as Partial<Lodging & Transportation>;
+    const end = dayjs(startDate || departureTime).isSame(day, 'day') ? 'start' : 'end';
+    if (isUntimed(line as Lodging, end)) return (end === 'start' ? day.endOf('day') : day.startOf('day')).valueOf();
+  }
   const on = (date?: string) => !!date && dayjs(date).isSame(day, 'day');
   if (line.itineraryType === 'transportation') {
     const transportation = line as Transportation;

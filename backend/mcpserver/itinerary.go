@@ -56,6 +56,8 @@ type Entry struct {
 	Id     string `json:"id" jsonschema:"the id of the transportation, lodging or activity"`
 
 	at time.Time
+	// late entries have no time and come after the day's others
+	late bool
 }
 
 func getItinerary(_ context.Context, c *caller, in ItineraryInput) (ItineraryOutput, error) {
@@ -198,9 +200,12 @@ func (c *calendar) sorted() []Day {
 	out := make([]Day, 0, len(keys))
 	for _, key := range keys {
 		day := c.days[key]
-		// all-day entries first, then by time
+		// all-day entries first, then by time, and last what begins at no known time
 		sort.SliceStable(day.Entries, func(i, j int) bool {
 			a, b := day.Entries[i], day.Entries[j]
+			if a.late != b.late {
+				return b.late
+			}
 			if (a.Time == "") != (b.Time == "") {
 				return a.Time == ""
 			}
@@ -240,6 +245,7 @@ func addTransportation(days *calendar, r *core.Record) {
 
 	days.add(departure.Time(), !untimed.At(r, untimed.Start), Entry{
 		Kind: "transportation", Event: "departure", Id: r.Id, Status: r.GetString("status"), Detail: detail,
+		late:  kind == "rental_car" && untimed.At(r, untimed.Start),
 		Title: fmt.Sprintf("%s departs from %s", capitalize(kind), route),
 	})
 	// a long journey, such as a car rental, also covers the days in between
@@ -267,7 +273,7 @@ func addParking(days *calendar, r *core.Record, from time.Time, to types.DateTim
 		Kind: "transportation", Event: "departure", Id: r.Id, Status: r.GetString("status"), Title: "Park the car at " + place, Detail: summarizeDetails(values),
 	})
 	if !to.IsZero() {
-		days.add(to.Time(), !untimed.At(r, untimed.End), Entry{Kind: "transportation", Event: "arrival", Id: r.Id, Status: r.GetString("status"), Title: "Pick up the car at " + place})
+		days.add(to.Time(), !untimed.At(r, untimed.End), Entry{Kind: "transportation", Event: "arrival", Id: r.Id, Status: r.GetString("status"), Title: "Pick up the car at " + place, late: untimed.At(r, untimed.End)})
 	}
 }
 
@@ -279,7 +285,7 @@ func addLodging(days *calendar, r *core.Record) {
 	name := r.GetString("name")
 	detail := placeDetail(r)
 
-	days.add(checkIn.Time(), !untimed.At(r, untimed.Start), Entry{Kind: "lodging", Event: "check-in", Title: "Check in at " + name, Detail: detail, Id: r.Id, Status: r.GetString("status")})
+	days.add(checkIn.Time(), !untimed.At(r, untimed.Start), Entry{Kind: "lodging", Event: "check-in", Title: "Check in at " + name, Detail: detail, Id: r.Id, Status: r.GetString("status"), late: untimed.At(r, untimed.Start)})
 	if checkOut.IsZero() || !checkOut.Time().After(checkIn.Time()) {
 		return
 	}
