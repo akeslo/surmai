@@ -63,6 +63,8 @@ func addWriteTools(server *mcp.Server, app core.App) {
 		Description: "Adds an activity to a trip's itinerary, at the local time of the place. With ideaId it plans an entry of the trip's idea list. Only the trip's owner and collaborators can add activities. It does not book anything." + onlyWhenAsked,
 		Annotations: additive,
 	}, withCaller(app, planActivity))
+
+	addChangeTools(server, app)
 }
 
 // onlyWhenAsked ends the description of the newer write tools, for clients
@@ -178,19 +180,11 @@ func addTripNote(_ context.Context, c *caller, in AddTripNoteInput) (AddTripNote
 		return AddTripNoteOutput{}, errors.New("text is required")
 	}
 
-	// notes are rich text, so the plain text is escaped into paragraphs
-	var added strings.Builder
-	for _, paragraph := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n\n") {
-		if paragraph = strings.TrimSpace(paragraph); paragraph != "" {
-			added.WriteString("<p>" + strings.ReplaceAll(html.EscapeString(paragraph), "\n", "<br>") + "</p>")
-		}
-	}
-
 	// One statement appends to the notes as they are in the database, so an
 	// edit saved in the meantime, or another note added at the same moment, is
 	// kept, and no other field of the trip is written.
 	_, err = c.app.DB().NewQuery("UPDATE trips SET notes = COALESCE(notes, '') || {:added}, updated = {:now} WHERE id = {:id}").
-		Bind(dbx.Params{"added": added.String(), "now": types.NowDateTime().String(), "id": trip.Id}).
+		Bind(dbx.Params{"added": richText(text), "now": types.NowDateTime().String(), "id": trip.Id}).
 		Execute()
 	if err != nil {
 		return AddTripNoteOutput{}, fmt.Errorf("could not save the notes: %w", err)
@@ -201,6 +195,17 @@ func addTripNote(_ context.Context, c *caller, in AddTripNoteInput) (AddTripNote
 	}
 
 	return AddTripNoteOutput{TripId: trip.Id, Notes: plainText(saved.GetString("notes"))}, nil
+}
+
+// richText gives plain text as notes are stored: escaped, in paragraphs.
+func richText(text string) string {
+	var rich strings.Builder
+	for _, paragraph := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n\n") {
+		if paragraph = strings.TrimSpace(paragraph); paragraph != "" {
+			rich.WriteString("<p>" + strings.ReplaceAll(html.EscapeString(paragraph), "\n", "<br>") + "</p>")
+		}
+	}
+	return rich.String()
 }
 
 func (c *caller) writableTrip(tripId string) (*core.Record, error) {

@@ -10,6 +10,15 @@ import (
 
 const readToolNames = "check_trip,get_itinerary,get_trip,list_expenses,list_trips,search_trips"
 
+const writeToolNames = "add_activity,add_expense,add_list_items,add_lodging,add_transportation,add_trip_note,check_list_item,check_trip,delete_entry," +
+	"get_itinerary,get_trip,list_expenses,list_trips,replace_trip_notes,save_day_note,search_trips,update_activity,update_expense,update_list_item,update_lodging,update_transportation"
+
+// changeTools enter bookings, and change or delete what is on a trip.
+var changeTools = []string{
+	"add_transportation", "update_transportation", "add_lodging", "update_lodging", "update_activity", "update_list_item",
+	"save_day_note", "replace_trip_notes", "update_expense", "delete_entry",
+}
+
 // tripTools are the tools that take a trip id, with the arguments to call them with.
 var tripTools = map[string]map[string]any{
 	"get_trip":      {},
@@ -22,6 +31,17 @@ var tripTools = map[string]map[string]any{
 	"add_list_items":  {"list": "todo", "items": []map[string]any{{"name": "Sneaky"}}},
 	"check_list_item": {"itemId": "todo00000000001", "done": true},
 	"add_activity":    {"name": "Sneaky", "start": "2096-06-02T10:00"},
+
+	"add_transportation":    {"type": "train", "origin": "Sneaky", "destination": "Sneaky", "departure": "2096-06-02"},
+	"update_transportation": {"id": transportId, "notes": "Sneaky"},
+	"add_lodging":           {"name": "Sneaky", "checkIn": "2096-06-02", "checkOut": "2096-06-03"},
+	"update_lodging":        {"id": lodgingId, "notes": "Sneaky"},
+	"update_activity":       {"id": activityId, "name": "Sneaky"},
+	"update_list_item":      {"id": todoId, "name": "Sneaky"},
+	"save_day_note":         {"date": "2096-06-02", "text": "Sneaky"},
+	"replace_trip_notes":    {"text": "Sneaky", "current": "Book the *Louvre* early"},
+	"update_expense":        {"id": expenseId, "name": "Sneaky"},
+	"delete_entry":          {"kind": "activity", "id": activityId, "name": "Louvre"},
 }
 
 func withTrip(args map[string]any, id string) map[string]any {
@@ -149,6 +169,9 @@ func TestTravellerCannotUseWriteTools(t *testing.T) {
 		map[string]any{"tripId": tripId, "list": "todo", "items": []map[string]any{{"name": "x"}}}, "can view this trip but not change it")
 	s.expectToolError(tokens["traveller"], "add_activity",
 		map[string]any{"tripId": tripId, "name": "x", "start": "2096-06-02T10:00"}, "can view this trip but not change it")
+	for _, tool := range changeTools {
+		s.expectToolError(tokens["traveller"], tool, withTrip(tripTools[tool], tripId), "can view this trip but not change it")
+	}
 }
 
 func TestTravellerProfilesShareOnlyNames(t *testing.T) {
@@ -185,7 +208,7 @@ func TestWriteToolsAreOffUnlessTurnedOn(t *testing.T) {
 	}
 
 	setSettings(t, s.app, mcpserver.Settings{Enabled: true, WriteToolsEnabled: true})
-	if got := names(); got != "add_activity,add_expense,add_list_items,add_trip_note,check_list_item,"+readToolNames {
+	if got := names(); got != writeToolNames {
 		t.Fatalf("expected the read and write tools, got %s", got)
 	}
 }

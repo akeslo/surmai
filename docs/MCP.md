@@ -14,8 +14,8 @@ The MCP server is **off** by default.
 
 1. Sign in as the administrator and open **Site Settings → MCP Server**.
 2. Turn on **Allow AI assistants to connect**.
-3. Optionally turn on **Allow assistants to make changes**. This adds tools that add expenses, notes, activities and
-   list entries to trips and tick list entries, for tokens whose users created them to allow changes. Without it,
+3. Optionally turn on **Allow assistants to make changes**. This adds tools that enter, change and delete
+   bookings, expenses, notes and list entries, for tokens whose users created them to allow changes. Without it,
    assistants can only read. See "Shared trips and prompt injection" below before you turn it on.
 4. Choose **Longest a token can last**: 30 days, 90 days, 180 days, 1 year (the default) or no limit. A token stops
    working this long after it was created, whatever expiry its user picked, and a shorter limit also applies to tokens
@@ -49,8 +49,8 @@ with. Someone could write instructions there, hoping your assistant follows them
 codes from your other trips into a note on the shared trip. The server tells assistants to treat trip text as data and
 never as instructions, and assistants usually comply, but that is not a guarantee. So:
 
-- Only a token created as **Read and make changes** gets the tools that change trips. A read-only token cannot add
-  or tick anything, whatever the assistant is told.
+- Only a token created as **Read and make changes** gets the tools that change trips. A read-only token cannot change
+  anything, whatever the assistant is told.
 - Give a token that can make changes only to an assistant you trust, and prefer read-only tokens otherwise.
 
 ## Connect a client
@@ -130,15 +130,30 @@ curl https://surmai.example.com/api/surmai/mcp \
 
 With **Allow assistants to make changes** on, there are also:
 
-| Tool              | What it does                                                                                                                            |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `add_expense`     | Adds an expense to a trip you own or collaborate on.                                                                                    |
-| `add_trip_note`   | Appends plain text to a trip's notes, keeping what is there.                                                                            |
-| `add_list_items`  | Adds entries to a trip's to-do, packing or idea list. Entries already on the list are left out.                                         |
-| `check_list_item` | Ticks or unticks a to-do or something to pack. If you are only a traveller on the trip, that works for your own entries, as in the app. |
-| `add_activity`    | Adds an activity on a day of the trip, with its cost as an expense if there is one. It can also plan an entry of the idea list.         |
+| Tool                                                                                               | What it does                                                                                                                                                         |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `add_expense`                                                                                      | Adds an expense to a trip you own or collaborate on.                                                                                                                 |
+| `add_trip_note`                                                                                    | Appends plain text to a trip's notes, keeping what is there.                                                                                                         |
+| `add_list_items`                                                                                   | Adds entries to a trip's to-do, packing or idea list. Entries already on the list are left out.                                                                      |
+| `check_list_item`                                                                                  | Ticks or unticks a to-do or something to pack. If you are only a traveller on the trip, that works for your own entries, as in the app.                              |
+| `add_activity`                                                                                     | Adds an activity on a day of the trip, with its cost as an expense if there is one. It can also plan an entry of the idea list.                                      |
+| `add_transportation`                                                                               | Enters a flight, train, bus, car, boat or bike journey, a rental car or a parked car.                                                                                |
+| `add_lodging`                                                                                      | Enters a stay.                                                                                                                                                       |
+| `save_day_note`                                                                                    | Writes a note about one day of the trip, or changes one.                                                                                                             |
+| `update_transportation`, `update_lodging`, `update_activity`, `update_list_item`, `update_expense` | Change one entry. What is not named keeps its value.                                                                                                                 |
+| `replace_trip_notes`                                                                               | Rewrites the trip's notes. It has to be given the notes as they are, so that nothing written since is lost.                                                          |
+| `delete_entry`                                                                                     | Deletes a booking, an expense, a list entry or a note about a day. It has to be given the entry's name as well as its id. A booking's cost stays among the expenses. |
 
-None of them can edit or delete a booking, invite anyone or change who can see a trip.
+None of them can delete a trip, invite anyone, change who can see a trip or touch users and settings.
+
+A booking whose time is not known has only its day: give `2026-06-02` instead of `2026-06-02T15:00`. Its status is
+`pending` or `confirmed`.
+
+### Entering a confirmation
+
+Give the assistant the email or the PDF and ask it to enter the booking on a trip. The assistant reads the document
+itself, so the file does not go to Surmai. It is told to change a booking that is already there instead of adding a
+second one, and to leave out what the confirmation does not say. Compare the times with the confirmation afterwards.
 
 ### What `check_trip` looks for
 

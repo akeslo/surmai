@@ -278,7 +278,7 @@ export const McpTokens = () => {
             {status.writeToolsEnabled
               ? t(
                   'mcp_write_tools_on',
-                  'Assistants can read your trips. Tokens you allow to make changes can also add expenses, notes, activities and list entries to the trips you can edit, and tick list entries.'
+                  'Assistants can read your trips. Tokens you allow to make changes can also enter, change and delete bookings, expenses, notes and list entries on the trips you can edit. They cannot delete a trip.'
                 )
               : t('mcp_write_tools_off', 'Assistants can read your trips but not change them.')}
           </Text>
