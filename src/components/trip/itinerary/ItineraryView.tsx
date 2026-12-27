@@ -5,6 +5,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ActivityLine } from '@src/components/trip/itinerary/ActivityLine.tsx';
+import { AddPlaceToDay } from '@src/components/trip/itinerary/AddPlaceToDay.tsx';
 import { AddDayNote, DayNotes } from '@src/components/trip/itinerary/DayNotes.tsx';
 import {
   buildActivitiesIndex,
@@ -167,6 +168,7 @@ export const ItineraryView = ({ trip, tripTravellers = [] }: { trip: Trip; tripT
                   {lines.length === 0 && (
                     <span className={classes.nothing}>{t('itinerary_nothing_planned', 'Nothing planned')}</span>
                   )}
+                  {inTrip(day) && <AddPlaceToDay trip={trip} day={day} />}
                   {canEdit && !adding && <AddDayNote day={day} onAdd={() => setAddingTo(dayKey)} />}
                 </header>
                 <DayNotes

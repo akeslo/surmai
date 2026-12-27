@@ -30,6 +30,8 @@ export type SiteSettings = {
   version: VersionInfo;
   mapTiles?: MapTilesSettings;
   placesExplorerEnabled?: boolean;
+  /** Places can be looked up by name or address */
+  placeSearchEnabled?: boolean;
   /** Notifications can be turned on for phones and computers */
   pushNotificationsEnabled?: boolean;
 };

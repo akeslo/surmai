@@ -6,6 +6,7 @@ import {
   destinationPositions,
   entryLink,
   parseCoordinate,
+  positionOf,
   toLatLng,
   transportationName,
 } from '@src/components/trip/map/tripMapData';
@@ -49,6 +50,28 @@ const anActivity = (overrides: Partial<Activity>): Activity =>
     trip: 'trip1',
     ...overrides,
   }) as Activity;
+
+describe('positionOf', () => {
+  const town = { id: 'dest1', name: 'Paris', latitude: '48.85', longitude: '2.35' };
+
+  it('takes the position that was looked up before that of the town', () => {
+    expect(positionOf({ place: town, location: { latitude: 48.86, longitude: 2.33 } })).toEqual({ position: [48.86, 2.33] });
+  });
+
+  it('says when only the town is known', () => {
+    expect(positionOf({ place: town })).toEqual({ position: [48.85, 2.35], approximate: true });
+    expect(positionOf({ place: town, location: { latitude: 'x' } })).toEqual({ position: [48.85, 2.35], approximate: true });
+  });
+
+  it('knows a place from the explorer for the place itself', () => {
+    expect(positionOf({ place: { ...town, id: 'node/42' } })).toEqual({ position: [48.85, 2.35] });
+  });
+
+  it('is nothing without coordinates', () => {
+    expect(positionOf({ place: { name: 'Paris' } })).toBeUndefined();
+    expect(positionOf(undefined)).toBeUndefined();
+  });
+});
 
 describe('parseCoordinate', () => {
   it('reads numbers and numeric strings', () => {

@@ -24,6 +24,8 @@ export type TripMapMarker = TripMapEntry & {
   role: TripMapRole;
   placeName?: string;
   position: LatLng;
+  /** Only the town is known, so the pin stands in the middle of it */
+  approximate?: boolean;
 };
 
 export type TripMapRoute = TripMapEntry & {
@@ -34,7 +36,7 @@ export type TripMapRoute = TripMapEntry & {
 
 export type UnplacedEntry = TripMapEntry & {
   /** What has no coordinates: the whole entry, or one end of a journey */
-  missing: TripMapRole;
+  missing: TripMapRole | 'exact';
 };
 
 export type TripMapData = {
@@ -77,6 +79,23 @@ export const toLatLng = (place: unknown): LatLng | undefined => {
   return [lat, lng];
 };
 
+/**
+ * Where a booking is. An exact position was looked up for it. Without one its
+ * place stands in, which is mostly the town it is in, except for a place that
+ * came from the explorer.
+ */
+export const positionOf = (
+  metadata: { [key: string]: unknown } | null | undefined
+): { position: LatLng; approximate?: boolean } | undefined => {
+  const exact = toLatLng(metadata?.location);
+  if (exact) return { position: exact };
+  const place = metadata?.place;
+  const position = toLatLng(place);
+  if (!position) return undefined;
+  const isPlaceItself = /^(node|way|relation)\//.test(String((place as Place).id || ''));
+  return isPlaceItself ? { position } : { position, approximate: true };
+};
+
 const placeName = (place: unknown, fallback?: string): string | undefined => {
   if (place && typeof place === 'object' && typeof (place as Place).name === 'string') {
     return (place as Place).name;
@@ -110,12 +129,7 @@ const transportationMapData = (transportation: Transportation, data: TripMapData
   };
 
   if (SINGLE_PLACE_TRANSPORTATION.includes(transportation.type)) {
-    const position = toLatLng(metadata.place);
-    if (position) {
-      data.markers.push({ ...entry, key: `${entry.id}-place`, role: 'place', position, placeName: placeName(metadata.place) });
-    } else {
-      data.unplaced.push({ ...entry, missing: 'place' });
-    }
+    singlePlaceMapData(entry, metadata, data);
     return;
   }
 
@@ -152,10 +166,14 @@ const transportationMapData = (transportation: Transportation, data: TripMapData
   }
 };
 
-const singlePlaceMapData = (entry: TripMapEntry, place: unknown, data: TripMapData) => {
-  const position = toLatLng(place);
-  if (position) {
-    data.markers.push({ ...entry, key: `${entry.id}-place`, role: 'place', position, placeName: placeName(place) });
+const singlePlaceMapData = (
+  entry: TripMapEntry,
+  metadata: { [key: string]: unknown } | null | undefined,
+  data: TripMapData
+) => {
+  const where = positionOf(metadata);
+  if (where) {
+    data.markers.push({ ...entry, key: `${entry.id}-place`, role: 'place', ...where, placeName: placeName(metadata?.place) });
   } else {
     data.unplaced.push({ ...entry, missing: 'place' });
   }
@@ -190,7 +208,7 @@ export const buildTripMapData = ({
         endTime: lodging.endDate,
         untimed: lodging.untimed,
       },
-      lodging.metadata?.place,
+      lodging.metadata,
       data
     );
   });
@@ -206,7 +224,7 @@ export const buildTripMapData = ({
         endTime: activity.endDate,
         untimed: activity.untimed,
       },
-      activity.metadata?.place,
+      activity.metadata,
       data
     );
   });
