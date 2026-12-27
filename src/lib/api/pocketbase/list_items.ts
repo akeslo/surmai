@@ -5,7 +5,7 @@ import { updateServerCopy } from '@src/lib/offline/savedData.ts';
 import { withTripLock } from '@src/lib/offline/tripLock.ts';
 import { queueCreate, queueDelete, queueUpdate, writeOrQueue } from '@src/lib/offline/writes.ts';
 
-import type { ListKind, Trip, TripListItem } from '@src/types/trips.ts';
+import type { Trip, TripListItem } from '@src/types/trips.ts';
 
 const COLLECTION = 'trip_list_items';
 const listItems = pb.collection(COLLECTION);
@@ -33,7 +33,7 @@ export const listTripListItems = async (tripId: string): Promise<TripListItem[]>
 // The id is chosen here, so that an entry sent again after a lost answer is not created twice
 export const createListItem = (
   tripId: string,
-  values: ListItemValues & { kind: ListKind; name: string },
+  values: ListItemValues & { kind: TripListItem['kind']; name: string },
   id = newRecordId()
 ): Promise<TripListItem> =>
   writeOrQueue(

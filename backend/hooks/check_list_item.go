@@ -6,7 +6,7 @@ import (
 )
 
 // CheckListItem refuses an entry of a trip's lists that names an activity of
-// another trip.
+// another trip, and a note about a day that does not say which day.
 func CheckListItem(e *core.RecordEvent) error {
 	if id := e.Record.GetString("activity"); id != "" {
 		activity, err := e.App.FindRecordById("activities", id)
@@ -16,6 +16,9 @@ func CheckListItem(e *core.RecordEvent) error {
 				"activity": validation.NewError("validation_activity_of_another_trip", "The activity is not in this trip."),
 			}
 		}
+	}
+	if e.Record.GetString("kind") == "day_note" && e.Record.GetDateTime("due").IsZero() {
+		return validation.Errors{"due": validation.ErrRequired}
 	}
 	return e.Next()
 }

@@ -37,7 +37,7 @@ type SearchTripsOutput struct {
 type SearchResult struct {
 	TripId   string `json:"tripId"`
 	TripName string `json:"tripName"`
-	Kind     string `json:"kind" jsonschema:"trip, transportation, lodging, activity, expense, todo, packing or idea"`
+	Kind     string `json:"kind" jsonschema:"trip, transportation, lodging, activity, expense, todo, packing, idea or day_note"`
 	Id       string `json:"id" jsonschema:"the id of the trip or entry"`
 	Title    string `json:"title"`
 	Date     string `json:"date,omitempty" jsonschema:"the day it starts, or the day an expense was paid or a to-do is due, as YYYY-MM-DD"`

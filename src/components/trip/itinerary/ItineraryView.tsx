@@ -5,6 +5,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ActivityLine } from '@src/components/trip/itinerary/ActivityLine.tsx';
+import { AddDayNote, DayNotes } from '@src/components/trip/itinerary/DayNotes.tsx';
 import {
   buildActivitiesIndex,
   buildLodgingIndex,
@@ -14,7 +15,9 @@ import {
 import classes from '@src/components/trip/itinerary/Itinerary.module.css';
 import { LodgingLine } from '@src/components/trip/itinerary/LodgingLine.tsx';
 import { TransportationLine } from '@src/components/trip/itinerary/TransportationLine.tsx';
+import { useTripLists } from '@src/components/trip/notes/useTripLists.ts';
 import { listActivities, listLodgings, listTransportations } from '@src/lib/api';
+import { dayNotesByDay, daysWithNotes } from '@src/lib/dayNotes.ts';
 import { useShortcuts } from '@src/lib/hooks/useShortcuts.ts';
 import { scrollBehavior } from '@src/lib/motion.ts';
 import { singleKeyShortcutsOn } from '@src/lib/singleKeyShortcuts.ts';
@@ -56,15 +59,21 @@ export const ItineraryView = ({ trip, tripTravellers = [] }: { trip: Trip; tripT
     },
   });
 
+  const lists = useTripLists(tripId);
+  const { items } = lists;
+  const notes = useMemo(() => dayNotesByDay(items), [items]);
+  const [addingTo, setAddingTo] = useState<string>();
+  const canEdit = trip.canUpdate !== false && !!items;
+
   const tripStart = dayjs(trip.startDate).startOf('day');
   const tripEnd = dayjs(trip.endDate).startOf('day');
   const today = dayjs().startOf('day');
 
   // Every day of the trip, and any day outside it that has something on it
   const days = useMemo(
-    () => itineraryDays(trip, transportations || {}, lodgings || {}, activities || {}),
+    () => itineraryDays(trip, transportations || {}, lodgings || {}, activities || {}, daysWithNotes(notes)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [transportations, lodgings, activities, trip.startDate, trip.endDate]
+    [transportations, lodgings, activities, notes, trip.startDate, trip.endDate]
   );
 
   const loaded = !!transportations && !!lodgings && !!activities;
@@ -130,13 +139,16 @@ export const ItineraryView = ({ trip, tripTravellers = [] }: { trip: Trip; tripT
           days.map(({ day, lines }) => {
             const headingId = dayId(day);
             const isToday = day.isSame(today);
+            const dayKey = day.format('YYYY-MM-DD');
+            const dayNotes = notes[dayKey] || [];
+            const adding = addingTo === dayKey;
             return (
               <section
                 key={day.toISOString()}
                 aria-labelledby={headingId}
                 className={classes.day}
                 data-today={isToday || undefined}
-                data-empty={lines.length === 0 || undefined}
+                data-empty={(lines.length === 0 && dayNotes.length === 0 && !adding) || undefined}
               >
                 <header className={classes.dayHeader}>
                   <h2 id={headingId} tabIndex={-1} className={classes.dayTitle}>
@@ -155,7 +167,16 @@ export const ItineraryView = ({ trip, tripTravellers = [] }: { trip: Trip; tripT
                   {lines.length === 0 && (
                     <span className={classes.nothing}>{t('itinerary_nothing_planned', 'Nothing planned')}</span>
                   )}
+                  {canEdit && !adding && <AddDayNote day={day} onAdd={() => setAddingTo(dayKey)} />}
                 </header>
+                <DayNotes
+                  day={day}
+                  notes={dayNotes}
+                  lists={lists}
+                  canEdit={canEdit}
+                  adding={adding}
+                  onAdded={() => setAddingTo(undefined)}
+                />
                 {lines.length === 0
                   ? null
                   : lines.map((entry: ItineraryLine) => (

@@ -84,17 +84,17 @@ export type Expense = Entity & {
 
 export type ListKind = 'todo' | 'packing' | 'idea';
 
-/** An entry of a trip's to-do, packing or idea list. */
+/** An entry of a trip's to-do, packing or idea list, or a note about one of its days. */
 export type TripListItem = Entity & {
   trip: string;
-  kind: ListKind;
+  kind: ListKind | 'day_note';
   name: string;
   done?: boolean;
   /** How many to pack; 0 when it was left out */
   quantity?: number;
   /** The traveler who does it or packs it; empty for everyone */
   traveller?: string;
-  /** The day a to-do is due, stored like other days; see src/lib/localTime.ts */
+  /** The day a to-do is due or a note is about, stored like other days; see src/lib/localTime.ts */
   due?: string;
   link?: string;
   notes?: string;

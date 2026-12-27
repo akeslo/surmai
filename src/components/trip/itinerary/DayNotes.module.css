@@ -1,0 +1,38 @@
+.notes {
+  display: grid;
+  gap: 6px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--surmai-border);
+  background: var(--surmai-hover);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--mantine-color-dimmed);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.editor {
+  min-width: 0;
+}
+
+.add {
+  margin-inline-start: auto;
+}
