@@ -232,6 +232,26 @@ describe('how each kind of entry is laid out', () => {
     expect(dropOff.block).toContain('Gare\u00a0de\u00a0Lyon');
   });
 
+  it('shows a parked car where it is dropped off and where it is picked up', () => {
+    const parking = {
+      id: 'tr-7',
+      type: 'parking',
+      origin: '1 Runway Road',
+      destination: '1 Runway Road',
+      departureTime: '2026-07-04T09:00:00',
+      arrivalTime: '2026-07-06T18:00:00',
+      metadata: { provider: 'Example Parking', confirmationCode: 'PK-5', spotNumber: 'B12' },
+    } as unknown as Transportation;
+
+    downloadItinerary(trip, [parking], [], [], undefined, travellers);
+
+    const [dropOff, between, pickUp] = days();
+    expect(dropOff.block).toContain('Park the car at Example Parking');
+    expect(dropOff.block).toContain('PK-5');
+    expect(between.block).not.toContain('Example Parking');
+    expect(pickUp.block).toContain('Pick up the car at Example Parking');
+  });
+
   it('labels other journeys with their own type and their details', () => {
     const train = {
       id: 'tr-8',

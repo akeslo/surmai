@@ -223,6 +223,17 @@ describe('itineraryDays', () => {
     expect(ids(2)).not.toContain('car');
   });
 
+  it('shows a parked car on the days it is dropped off and picked up only', () => {
+    const parked = {
+      id: 'parked',
+      type: 'parking',
+      departureTime: '2026-06-01T05:00:00',
+      arrivalTime: '2026-06-04T21:00:00',
+    } as unknown as Transportation;
+    const listed = itineraryDays(trip, buildTransportationIndex([parked]), {}, {}).map(({ lines }) => lines.length);
+    expect(listed).toEqual([1, 0, 0, 1]);
+  });
+
   // A check-out at 11:00 comes before a flight at 14:55, though the stay began days earlier
   it('orders a day by when each thing happens on it', () => {
     expect(ids(3)).toEqual(['car', 'hotel', 'home']);

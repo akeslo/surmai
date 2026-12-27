@@ -202,6 +202,10 @@ func addTransportation(days *calendar, r *core.Record) {
 	}
 
 	kind := r.GetString("type")
+	if kind == "parking" {
+		addParking(days, r, departure.Time(), arrival)
+		return
+	}
 	route := fmt.Sprintf("%s to %s", r.GetString("origin"), r.GetString("destination"))
 	detail := summarizeDetails(details(r))
 
@@ -229,6 +233,22 @@ func addTransportation(days *calendar, r *core.Record) {
 		Kind: "transportation", Event: "arrival", Id: r.Id,
 		Title: fmt.Sprintf("%s arrives at %s", capitalize(kind), r.GetString("destination")),
 	})
+}
+
+// addParking lists a parked car on the days it is dropped off and picked up,
+// and not on the days it stands there, as the web app's itinerary does.
+func addParking(days *calendar, r *core.Record, from time.Time, to types.DateTime) {
+	values := details(r)
+	place, _ := values["provider"].(string)
+	if place == "" {
+		place = r.GetString("origin")
+	}
+	days.add(from, true, Entry{
+		Kind: "transportation", Event: "departure", Id: r.Id, Title: "Park the car at " + place, Detail: summarizeDetails(values),
+	})
+	if !to.IsZero() {
+		days.add(to.Time(), true, Entry{Kind: "transportation", Event: "arrival", Id: r.Id, Title: "Pick up the car at " + place})
+	}
 }
 
 func addLodging(days *calendar, r *core.Record) {

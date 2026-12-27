@@ -130,6 +130,39 @@ const rowsFor = (
       return rows;
     }
 
+    if (transportation.type === 'parking') {
+      const place = getName(metadata.provider) || getName(transportation.origin);
+      const row = {
+        type: t('transportation_parking', 'Parking'),
+        tone: TONES.transportation,
+        meta: [
+          metadata.provider ? getName(transportation.origin) : '',
+          metadata.spotNumber && `${t('parking_spot_number', 'Spot Number')} ${metadata.spotNumber}`,
+          metadata.confirmationCode &&
+            `${t('transportation_confirmation_code', 'Confirmation Code')} ${metadata.confirmationCode}`,
+        ],
+        travellers,
+      };
+      const rows: Row[] = [];
+      if (leaves) {
+        rows.push({
+          ...row,
+          time: formatTime(transportation.departureTime, user),
+          title: t('park_car_at', 'Park the car at {{ place }}', { place }),
+          meta: [...row.meta, cost(transportation.cost)],
+          notes: metadata.notes,
+        });
+      }
+      if (arrives) {
+        rows.push({
+          ...row,
+          time: formatTime(transportation.arrivalTime, user),
+          title: t('pick_up_parked_car', 'Pick up the car at {{ place }}', { place }),
+        });
+      }
+      return rows;
+    }
+
     return [
       {
         time: leaves
