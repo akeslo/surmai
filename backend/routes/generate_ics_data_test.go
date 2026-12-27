@@ -421,8 +421,14 @@ func TestCalendarShowsBookingsWithoutATimeAsDays(t *testing.T) {
 		"startDate": "2026-06-02 19:00:00.000Z", "endDate": "2026-06-02 00:00:00.000Z", "untimed": []string{"end"},
 	})
 
+	testutil.CreateRecord(t, app, "transportations", map[string]any{
+		"trip": trip.Id, "type": "car", "origin": "Airport", "destination": "Harbour Street", "metadata": map[string]any{},
+		"departureTime": "2026-06-01 00:00:00.000Z", "arrivalTime": "2026-06-01 23:59:00.000Z", "untimed": []string{"start", "end"},
+	})
+
 	ics, _ := calendarFor(t, app, trip, owner)
 	for summary, times := range map[string][]string{
+		"Car from Airport to":    {"DTSTART;VALUE=DATE:20260601", "DTEND;VALUE=DATE:20260602"},
 		"Check-in: With family":  {"DTSTART;VALUE=DATE:20260601", "DTEND;VALUE=DATE:20260602"},
 		"Check-out: With family": {"DTSTART;VALUE=DATE:20260604", "DTEND;VALUE=DATE:20260605"},
 		"Dinner":                 {"DTSTART:20260602T230000Z", "DTEND:20260603T000000Z"},
