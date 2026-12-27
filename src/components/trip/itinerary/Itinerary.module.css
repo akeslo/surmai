@@ -208,4 +208,11 @@
 
 .badge {
   padding-top: 3px;
+
+  /* Under what it is about, where there is no room beside it */
+  @media (max-width: $mantine-breakpoint-sm) {
+    grid-column: 3;
+    margin-top: -6px;
+    padding-top: 0;
+  }
 }
