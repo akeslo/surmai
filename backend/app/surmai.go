@@ -1,6 +1,7 @@
 package app
 
 import (
+	"backend/calendarfeed"
 	"backend/flightwatch"
 	"backend/hooks"
 	"backend/jobs"
@@ -120,6 +121,16 @@ func (surmai *SurmaiApp) RegisterRoutes(app core.App) {
 		mcpRoutes.Bind(apis.RequireAuth("users"))
 		mcpRoutes.GET("/status", mcpserver.Status)
 		mcpRoutes.POST("", mcpserver.CreateToken)
+
+		// The user's trips as a calendar that keeps itself up to date
+		feedRoutes := se.Router.Group("/api/surmai/calendar-feed")
+		feedRoutes.Bind(apis.RequireAuth("users"))
+		feedRoutes.GET("", R.GetCalendarFeed)
+		feedRoutes.POST("", R.RenewCalendarFeed)
+		feedRoutes.DELETE("", R.TurnOffCalendarFeed)
+		// Calendar apps cannot sign in: the address is the secret, so it is
+		// kept out of the log
+		se.Router.GET(calendarfeed.Path+"{file}", R.ServeCalendarFeed).Bind(apis.SkipSuccessActivityLog())
 
 		// Notifications on the user's phones and computers
 		pushRoutes := se.Router.Group("/api/surmai/push")

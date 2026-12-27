@@ -1,7 +1,8 @@
 import { Card, Stack } from '@mantine/core';
-import { IconBell, IconEPassport, IconInfoCircle, IconKey, IconPlugConnected } from '@tabler/icons-react';
+import { IconBell, IconCalendar, IconEPassport, IconInfoCircle, IconKey, IconPlugConnected } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 
+import { CalendarFeed } from '@src/components/account/CalendarFeed.tsx';
 import { ChangePasswordForm } from '@src/components/account/ChangePasswordForm.tsx';
 import { McpTokens } from '@src/components/account/McpTokens.tsx';
 import { ShortcutsSetting } from '@src/components/account/ShortcutsSetting.tsx';
@@ -74,6 +75,17 @@ const profileSections: PageSection[] = [
           <UserNotifications />
         </Panel>
       </Stack>
+    ),
+  },
+  {
+    id: 'calendar',
+    icon: IconCalendar,
+    label: (t) => t('calendar_feed', 'Calendar'),
+    description: (t) => t('calendar_feed_about', 'Your trips in your calendar app'),
+    component: () => (
+      <Panel>
+        <CalendarFeed />
+      </Panel>
     ),
   },
   {

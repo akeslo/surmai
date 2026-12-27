@@ -21,6 +21,22 @@ func GenerateIcsData(e *core.RequestEvent) error {
 	// Get the trip record
 	tripRecord := e.Get("trip").(*core.Record)
 
+	// Create calendar
+	cal := ics.NewCalendar()
+	cal.SetMethod(ics.MethodPublish)
+
+	allTimezonesAvailable := addTripEvents(e, cal, tripRecord)
+
+	base64Str := base64.StdEncoding.EncodeToString([]byte(cal.Serialize()))
+	return e.JSON(http.StatusOK, map[string]interface{}{
+		"data":                  base64Str,
+		"allTimezonesAvailable": allTimezonesAvailable,
+	})
+}
+
+// addTripEvents adds a trip and everything on it to a calendar. It reports
+// whether the time zones of all of it are known.
+func addTripEvents(e *core.RequestEvent, cal *ics.Calendar, tripRecord *core.Record) bool {
 	// Convert the trip record to Trip type
 	trip := bt.Trip{
 		Id:           tripRecord.Id,
@@ -41,10 +57,6 @@ func GenerateIcsData(e *core.RequestEvent) error {
 	activities := trips.Activities(e.App, tripRecord)
 
 	allTimezonesAvailable := true
-
-	// Create calendar
-	cal := ics.NewCalendar()
-	cal.SetMethod(ics.MethodPublish)
 
 	// Add a trip as a full-day event, not busy
 	addFullDatTripEvent(e, cal, &trip)
@@ -69,11 +81,7 @@ func GenerateIcsData(e *core.RequestEvent) error {
 
 	}
 
-	base64Str := base64.StdEncoding.EncodeToString([]byte(cal.Serialize()))
-	return e.JSON(http.StatusOK, map[string]interface{}{
-		"data":                  base64Str,
-		"allTimezonesAvailable": allTimezonesAvailable,
-	})
+	return allTimezonesAvailable
 }
 
 func createActivityEvent(cal *ics.Calendar, activity *bt.Activity, trip *bt.Trip, e *core.RequestEvent) bool {
@@ -215,17 +223,20 @@ func addTransportationEvent(cal *ics.Calendar, transportation *bt.Transportation
 		if !ok {
 			eventDescription = append(eventDescription, fmt.Sprintf("Airline: %s", provider))
 		} else {
-			providerName := providerMap["name"].(string)
-			eventDescription = append(eventDescription, fmt.Sprintf("Airline: %s", providerName))
+			if providerName, _ := providerMap["name"].(string); providerName != "" {
+				eventDescription = append(eventDescription, fmt.Sprintf("Airline: %s", providerName))
+			}
 		}
 
-	} else if provider != "" {
+	} else if provider != nil && provider != "" {
 		eventDescription = append(eventDescription, fmt.Sprintf("Provider: %s", provider))
 	}
 
-	if reservation != "" && transportation.Type == "flight" {
+	if reservation == nil || reservation == "" {
+		// Nothing to say
+	} else if transportation.Type == "flight" {
 		eventDescription = append(eventDescription, fmt.Sprintf("Confirmation Code: %s", reservation))
-	} else if reservation != "" {
+	} else {
 		eventDescription = append(eventDescription, fmt.Sprintf("Reservation: %s", reservation))
 	}
 
