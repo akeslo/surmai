@@ -83,7 +83,7 @@ func TestEnterAFlightFromAConfirmation(t *testing.T) {
 
 	// the same call again, because its answer was lost
 	s.refuses("add_transportation", map[string]any{
-		"type": "flight", "origin": "CDG", "destination": "JFK", "departure": "2096-06-05T10:00",
+		"type": "flight", "origin": "CDG", "destination": "JFK", "departure": "2096-06-05T10:00", "arrival": "2096-06-05",
 	}, "already has this transportation, with the id "+flight.Id)
 }
 
@@ -91,12 +91,13 @@ func TestTransportationInputIsChecked(t *testing.T) {
 	s := newWritingServer(t)
 	addAirports(t, s.app)
 
-	valid := map[string]any{"type": "train", "origin": "Paris", "destination": "Lyon", "departure": "2096-06-03T10:00"}
+	valid := map[string]any{"type": "train", "origin": "Paris", "destination": "Lyon", "departure": "2096-06-03T10:00", "arrival": "2096-06-03"}
 	for want, change := range map[string]map[string]any{
 		"type must be one of":                       {"type": "rocket"},
 		"origin and destination are required":       {"destination": " "},
 		"departure is required":                     {"departure": ""},
 		"departure must be a local time":            {"departure": "2096-06-03T10:00Z"},
+		"arrival is required":                       {"arrival": ""},
 		"arrival must not be before departure":      {"arrival": "2096-06-01T10:00"},
 		"must be within the trip":                   {"departure": "2095-06-03T10:00"},
 		"not in Surmai's list of airports":          {"type": "flight", "origin": "XXX"},
