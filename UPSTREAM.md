@@ -8,22 +8,22 @@ It is based on **v0.7.1**.
 
 ## Branches
 
-| Branch                      | What it adds                                                                    | Built on              | Migration    |
-| --------------------------- | ------------------------------------------------------------------------------- | --------------------- | ------------ |
-| `feat/parked-car`           | A parked car shows on the days it is dropped off and picked up                  | the release           |              |
-| `feat/untimed-bookings`     | Bookings with a day and no time                                                 | the release           | `1798800000` |
-| `feat/booking-status`       | Pending or confirmed on every booking                                           | untimed-bookings      | `1798900000` |
-| `feat/day-notes`            | Notes about a day in the itinerary                                              | the release           | `1799000000` |
-| `feat/live-flight-position` | A flight provider that needs no key: position, taken off, landed, estimated delay | the release           |              |
-| `feat/calendar-feed`        | A secret address for calendar apps that keeps itself up to date                 | the release           | `1799100000` |
-| `feat/mcp-full-write`       | MCP tools that enter, change and delete what is on a trip                       | all of the above      |              |
-| `fix/untimed-order`         | Bookings without a time stand beside their flight or after the day's plans      | untimed-bookings      |              |
-| `feat/restaurants`          | Restaurant as a kind of activity, with a party size                             | booking-status        | `1799200000` |
-| `feat/list-details`         | Priorities for to-dos, categories for to-dos and packing                        | the release           | `1799300000` |
-| `feat/place-search`         | Find a place on a Nominatim server and add it to a day                          | `kes` with all above  | `1799400000` |
-| `feat/day-routes`           | The way and travel time between the stops of a day, from an OSRM server         | place-search          | `1799500000` |
-| `feat/offline-map`          | A map of the trip's area to keep on a device, cut out of a PMTiles archive      | day-routes            | `1799600000` |
-| `feat/mcp-planning`         | The fields of the features above in the MCP tools, and `find_place`             | offline-map           |              |
+| Branch                      | What it adds                                                                      | Built on             | Migration    |
+| --------------------------- | --------------------------------------------------------------------------------- | -------------------- | ------------ |
+| `feat/parked-car`           | A parked car shows on the days it is dropped off and picked up                    | the release          |              |
+| `feat/untimed-bookings`     | Bookings with a day and no time                                                   | the release          | `1798800000` |
+| `feat/booking-status`       | Pending or confirmed on every booking                                             | untimed-bookings     | `1798900000` |
+| `feat/day-notes`            | Notes about a day in the itinerary                                                | the release          | `1799000000` |
+| `feat/live-flight-position` | A flight provider that needs no key: position, taken off, landed, estimated delay | the release          |              |
+| `feat/calendar-feed`        | A secret address for calendar apps that keeps itself up to date                   | the release          | `1799100000` |
+| `feat/mcp-full-write`       | MCP tools that enter, change and delete what is on a trip                         | all of the above     |              |
+| `fix/untimed-order`         | Bookings without a time stand beside their flight or after the day's plans        | untimed-bookings     |              |
+| `feat/restaurants`          | Restaurant as a kind of activity, with a party size                               | booking-status       | `1799200000` |
+| `feat/list-details`         | Priorities for to-dos, categories for to-dos and packing                          | the release          | `1799300000` |
+| `feat/place-search`         | Find a place on a Nominatim server and add it to a day                            | `kes` with all above | `1799400000` |
+| `feat/day-routes`           | The way and travel time between the stops of a day, from an OSRM server           | place-search         | `1799500000` |
+| `feat/offline-map`          | A map of the trip's area to keep on a device, cut out of a PMTiles archive        | day-routes           | `1799600000` |
+| `feat/mcp-planning`         | The fields of the features above in the MCP tools, and `find_place`               | offline-map          |              |
 
 The place search, the routes and the offline maps ask servers on the internet. They are off until an administrator turns
 them on under **Site Settings**, **Maps**, where another server can be named. `backend/useragent` names this fork to them.
