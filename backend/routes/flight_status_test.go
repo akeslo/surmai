@@ -189,3 +189,54 @@ func TestFlightStatusOfTwoLegsOfOneNumber(t *testing.T) {
 		}
 	}
 }
+
+// A flight that left an hour ago, over the middle of its route.
+func TestFlightStatusFromThePositionOfTheAircraft(t *testing.T) {
+	app := testutil.NewApp(t)
+	user := testutil.CreateUser(t, app, "flyer@example.com")
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		if r.URL.Path != "/v2/callsign/JBU9814" || r.URL.RawQuery != "" {
+			t.Errorf("asked for %s", r.URL)
+		}
+		_, _ = fmt.Fprint(w, `{"ac": [{"flight": "JBU9814 ", "lat": 35.4, "lon": -76.5, "alt_baro": 36000, "gs": 450, "track": 212, "seen_pos": 1}]}`)
+	}))
+	t.Cleanup(server.Close)
+	setFlightProvider(t, app, "adsb", server.URL)
+
+	flight := createFlight(t, app, user, "B6 9814", 0)
+	left := time.Now().UTC().Add(-time.Hour)
+	metadata, _ := json.Marshal(map[string]any{
+		"flightNumber": "B6 9814",
+		"origin":       map[string]any{"iataCode": "BOS", "timezone": "UTC", "latitude": "42.3643", "longitude": "-71.0052"},
+		"destination":  map[string]any{"iataCode": "ATL", "timezone": "UTC", "latitude": "33.6367", "longitude": "-84.4281"},
+	})
+	flight.Set("metadata", string(metadata))
+	flight.Set("departureTimezone", "UTC")
+	flight.Set("arrivalTimezone", "UTC")
+	flight.Set("departureTime", left)
+	flight.Set("arrivalTime", left.Add(3*time.Hour))
+	if err := app.Save(flight); err != nil {
+		t.Fatal(err)
+	}
+
+	client := testutil.NewClient(t, app)
+	recorder := client.Request(http.MethodGet, statusURL(flight), "", user)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d", recorder.Code)
+	}
+	body := testutil.Body(t, recorder)
+	for _, want := range []string{`"status":"departed"`, `"latitude":35.4`, `"altitudeFeet":36000`, `"estimated":true`, `"source":"adsb.lol"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("response is missing %s: %s", want, body)
+		}
+	}
+	client.Request(http.MethodGet, statusURL(flight), "", user)
+	if got := calls.Load(); got != 1 {
+		t.Errorf("the feed was asked %d times within a minute, want 1", got)
+	}
+	if record, err := app.FindRecordById("surmai_settings", "flight_lookups"); err == nil {
+		t.Errorf("a free lookup was counted: %s", record.GetString("value"))
+	}
+}

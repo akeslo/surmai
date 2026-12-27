@@ -8,6 +8,8 @@ import (
 	"backend/localtime"
 	"backend/untimed"
 	"encoding/json"
+	"math"
+	"strconv"
 	"strings"
 	"time"
 
@@ -28,6 +30,28 @@ type Booking struct {
 type airport struct {
 	IataCode string `json:"iataCode"`
 	Timezone string `json:"timezone"`
+	// Stored as text, by some imports as numbers
+	Latitude  any `json:"latitude"`
+	Longitude any `json:"longitude"`
+}
+
+// point is where an airport is, or nil when that was not saved with it.
+func (at airport) point() *flights.Point {
+	latitude, okLatitude := degrees(at.Latitude, 90)
+	longitude, okLongitude := degrees(at.Longitude, 180)
+	if !okLatitude || !okLongitude || latitude == 0 && longitude == 0 {
+		return nil
+	}
+	return &flights.Point{Latitude: latitude, Longitude: longitude}
+}
+
+func degrees(value any, limit float64) (float64, bool) {
+	number, ok := value.(float64)
+	if text, isText := value.(string); isText {
+		parsed, err := strconv.ParseFloat(strings.TrimSpace(text), 64)
+		number, ok = parsed, err == nil
+	}
+	return number, ok && math.Abs(number) <= limit
 }
 
 // BookingFrom reads a transportation record. It reports false when the record
@@ -53,7 +77,7 @@ func BookingFrom(record *core.Record) (Booking, bool) {
 	var origin, destination airport
 	_ = json.Unmarshal(metadata.Origin, &origin)
 	_ = json.Unmarshal(metadata.Destination, &destination)
-	return Booking{
+	booking := Booking{
 		Leg: flights.Leg{
 			FlightNumber: number,
 			Departure:    departure.UTC(),
@@ -63,7 +87,10 @@ func BookingFrom(record *core.Record) (Booking, bool) {
 		Arrival:         record.GetDateTime("arrivalTime").Time().UTC(),
 		OriginZone:      zoneOf(record.GetString("departureTimezone"), origin.Timezone),
 		DestinationZone: zoneOf(record.GetString("arrivalTimezone"), destination.Timezone),
-	}, true
+	}
+	booking.Leg.Departs, booking.Leg.Arrives = booking.departs(), booking.lands()
+	booking.Leg.OriginAt, booking.Leg.DestinationAt = origin.point(), destination.point()
+	return booking, true
 }
 
 // zoneOf is the time zone of one end of a flight: the booking's own zone

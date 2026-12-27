@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useCurrentUser } from '@src/auth/useCurrentUser.ts';
 import classes from '@src/components/trip/transportation/FlightStatusLine.module.css';
 import { arrivalZone, departureZone } from '@src/lib/bookingZones.ts';
-import { LATE, statusBadge } from '@src/lib/flightStatus.ts';
+import { LATE, positionSource, statusBadge } from '@src/lib/flightStatus.ts';
 import { useFlightStatus } from '@src/lib/hooks/useFlightStatus.ts';
 import { getFormatTimeString } from '@src/lib/time.ts';
 
@@ -41,12 +41,21 @@ export const FlightStatusLine = ({
   const destinationZone = arrivalZone(transportation);
   const airborne = status.status === 'departed' || status.status === 'landed' || status.status === 'diverted';
   const badge = statusBadge(t, status);
+  const source = positionSource(status);
 
   const parts = airborne
     ? [
         status.status === 'departed' &&
           at(status.estimatedArrival, destinationZone) &&
-          t('flight_status_arrives', 'Arrives {{time}}', { time: at(status.estimatedArrival, destinationZone) }),
+          (status.estimated
+            ? t('flight_status_arrives_about', 'Arrives about {{time}}', {
+                time: at(status.estimatedArrival, destinationZone),
+              })
+            : t('flight_status_arrives', 'Arrives {{time}}', { time: at(status.estimatedArrival, destinationZone) })),
+        status.estimated &&
+          status.status === 'landed' &&
+          at(status.actualArrival, destinationZone) &&
+          t('flight_status_landed_about', 'about {{time}}', { time: at(status.actualArrival, destinationZone) }),
         status.arrivalGate && t('flight_status_gate', 'Gate {{gate}}', { gate: status.arrivalGate }),
         status.arrivalTerminal &&
           t('flight_status_terminal', 'Terminal {{terminal}}', { terminal: status.arrivalTerminal }),
@@ -83,6 +92,12 @@ export const FlightStatusLine = ({
       ))}
       <span className={classes.muted}>
         {t('flight_status_checked', 'as of {{time}}', { time: dayjs(status.checkedAt).format(timeFormat) })}
+        {source && (
+          <>
+            {' · '}
+            {t('flight_position_estimated', 'estimated from')} {source.name}
+          </>
+        )}
       </span>
     </div>
   );

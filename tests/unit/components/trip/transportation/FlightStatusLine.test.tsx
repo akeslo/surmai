@@ -63,6 +63,35 @@ describe('FlightStatusLine', () => {
     vi.mocked(api.getFlightStatus).mockReset();
   });
 
+  it('marks what is worked out from the aircraft as estimated and credits the source', async () => {
+    vi.mocked(api.getFlightStatus).mockResolvedValue(
+      status({
+        status: 'departed',
+        estimated: true,
+        source: 'adsb.lol',
+        arrivalDelayMinutes: 5,
+        estimatedArrival: `${today}T20:10:00Z`,
+      })
+    );
+    renderLine(flight());
+
+    expect(await screen.findByText('In the air')).toBeInTheDocument();
+    expect(screen.getByText('Arrives about 20:10')).toBeInTheDocument();
+    expect(screen.getByText(/estimated from adsb.lol/)).toBeInTheDocument();
+  });
+
+  it('does not call a flight on time that is only heard on the ground, nor one that is not heard', async () => {
+    vi.mocked(api.getFlightStatus).mockResolvedValue(status({ estimated: true, source: 'adsb.lol' }));
+    const { unmount } = renderLine(flight());
+    expect(await screen.findByText('Not left yet')).toBeInTheDocument();
+    unmount();
+
+    vi.mocked(api.getFlightStatus).mockResolvedValue(status({ estimated: true, status: 'unknown' }));
+    renderLine(flight());
+    expect(await screen.findByText('No live signal')).toBeInTheDocument();
+    expect(screen.queryByText('On time')).not.toBeInTheDocument();
+  });
+
   it('shows the departure gate and terminal of a flight on time', async () => {
     vi.mocked(api.getFlightStatus).mockResolvedValue(status({ departureGate: 'B12', departureTerminal: '8' }));
     renderLine(flight());

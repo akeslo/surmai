@@ -229,6 +229,9 @@ func (surmai *SurmaiApp) startFollowFlightsJob() {
 	surmai.Pb.Cron().MustAdd("FollowFlightsJob", "*/5 * * * *", func() {
 		flightwatch.Run(surmai.Pb.App, time.Now)
 	})
+	surmai.Pb.Cron().MustAdd("TrackFlightsJob", "* * * * *", func() {
+		flightwatch.Track(surmai.Pb.App, time.Now)
+	})
 }
 
 func (surmai *SurmaiApp) startSyncCurrencyConversionRatesJob() {
