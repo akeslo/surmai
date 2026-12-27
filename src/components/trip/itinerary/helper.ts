@@ -100,6 +100,9 @@ const getDailyItinerary = (
   return daily.sort(compareItineraryLine);
 };
 
+/** A car that is rented or parked, which lasts for days while other things happen. */
+const isKeptCar = ({ type }: Transportation) => type === 'rental_car' || type === 'parking';
+
 export type ItineraryDay = { day: Dayjs; lines: ItineraryLine[] };
 
 /** When an entry happens on a given day: leaving or arriving, checking in or out. */
@@ -152,11 +155,12 @@ export const itineraryDays = (
   const list: ItineraryDay[] = [];
   for (const day of [...shownDays.values()].sort((a, b) => a.valueOf() - b.valueOf())) {
     const lines = getDailyItinerary(day.toISOString(), transportations, lodgings, activities);
-    // A rental car shows on the days it is picked up and returned only
+    // A rental car shows on the days it is picked up and returned only, and a
+    // parked car on the days it is dropped off and picked up
     const shown = lines.filter((line) => {
-      if (line.itineraryType !== 'transportation' || (line as Transportation).type !== 'rental_car') return true;
-      const rental = line as Transportation;
-      return dayjs(rental.departureTime).isSame(day, 'day') || dayjs(rental.arrivalTime).isSame(day, 'day');
+      if (line.itineraryType !== 'transportation' || !isKeptCar(line as Transportation)) return true;
+      const car = line as Transportation;
+      return dayjs(car.departureTime).isSame(day, 'day') || dayjs(car.arrivalTime).isSame(day, 'day');
     });
     // Where the night is spent comes last, after the day's plans
     const midStay = (line: ItineraryLine) =>

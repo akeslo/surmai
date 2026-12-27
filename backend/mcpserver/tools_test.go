@@ -348,6 +348,31 @@ func TestItineraryOfMultiDayJourney(t *testing.T) {
 	}
 }
 
+func TestItineraryOfParkedCar(t *testing.T) {
+	s := newServer(t)
+	testutil.CreateRecord(t, s.app, "transportations", map[string]any{
+		"trip": tripId, "type": "parking", "origin": "1 Runway Road", "destination": "1 Runway Road",
+		"departureTime": "2096-06-02 08:00:00.000Z", "arrivalTime": "2096-06-04 16:00:00.000Z",
+		"metadata": map[string]any{"provider": "Example Parking"},
+	})
+
+	var out mcpserver.ItineraryOutput
+	s.ok(tokens["owner"], "get_itinerary", map[string]any{"tripId": tripId}, &out)
+
+	events := []string{}
+	for _, day := range out.Days {
+		for _, e := range day.Entries {
+			if strings.Contains(e.Title, "Example Parking") {
+				events = append(events, day.Date+" "+e.Time+" "+e.Title)
+			}
+		}
+	}
+	want := []string{"2096-06-02 08:00 Park the car at Example Parking", "2096-06-04 16:00 Pick up the car at Example Parking"}
+	if !reflect.DeepEqual(events, want) {
+		t.Fatalf("expected %v, got %v", want, events)
+	}
+}
+
 func TestListExpenses(t *testing.T) {
 	s := newServer(t)
 

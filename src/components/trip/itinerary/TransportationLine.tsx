@@ -1,4 +1,4 @@
-import { IconCar } from '@tabler/icons-react';
+import { IconCar, IconParking } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 
@@ -58,6 +58,39 @@ export const TransportationLine = ({
             icon={<IconCar size={15} stroke={1.6} />}
             title={t('return_rental_car', 'Return rental car to {{ destination }}', { destination: company })}
             meta={<MapsLink address={transportation.destination} />}
+            details={travellers}
+          />
+        )}
+      </>
+    );
+  }
+
+  if (type === 'parking') {
+    // A parked car shows on the days it is dropped off and picked up
+    if (!leaves && !arrives) return null;
+    const { provider, spotNumber, confirmationCode } = transportation.metadata || {};
+    const place = provider || transportation.origin;
+    const address = provider ? <MapsLink address={transportation.origin} /> : undefined;
+    const spot = spotNumber && `${t('parking_spot_number', 'Spot Number')} ${spotNumber}`;
+    const code =
+      confirmationCode && `${t('transportation_confirmation_code', 'Confirmation Code')} ${confirmationCode}`;
+    return (
+      <>
+        {leaves && (
+          <ItineraryRow
+            time={formatTime(transportation.departureTime, user)}
+            icon={<IconParking size={15} stroke={1.6} />}
+            title={t('park_car_at', 'Park the car at {{ place }}', { place })}
+            meta={<MetaLine parts={[address, spot, code]} />}
+            details={travellers}
+          />
+        )}
+        {arrives && (
+          <ItineraryRow
+            time={formatTime(transportation.arrivalTime, user)}
+            icon={<IconParking size={15} stroke={1.6} />}
+            title={t('pick_up_parked_car', 'Pick up the car at {{ place }}', { place })}
+            meta={<MetaLine parts={[address, spot, code]} />}
             details={travellers}
           />
         )}
