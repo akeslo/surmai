@@ -40,5 +40,6 @@ export const roleLabel = (t: TFunction, role: TripMapRole): string | undefined =
 export const missingLabel = (t: TFunction, entry: UnplacedEntry): string => {
   if (entry.missing === 'origin') return t('trip_map_missing_origin', 'Departure place has no coordinates');
   if (entry.missing === 'destination') return t('trip_map_missing_destination', 'Arrival place has no coordinates');
+  if (entry.missing === 'exact') return t('trip_map_missing_exact', 'Shown in the middle of its town');
   return t('trip_map_missing_place', 'No place with coordinates');
 };

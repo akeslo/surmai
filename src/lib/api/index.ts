@@ -205,3 +205,5 @@ export {
   type ExplorePoint,
   type ExploreSearch,
 } from '@src/lib/api/pocketbase/explore.ts';
+
+export { findPlaces, saveLocation, type FoundPlace } from '@src/lib/api/pocketbase/placeSearch.ts';

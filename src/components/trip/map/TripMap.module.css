@@ -70,6 +70,10 @@
   place-items: center;
 }
 
+.find {
+  margin-inline-start: auto;
+}
+
 .cardTitle {
   font-size: 12px;
   text-transform: uppercase;

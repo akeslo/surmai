@@ -10,6 +10,7 @@ import 'leaflet/dist/leaflet.css';
 import { useSurmaiContext } from '@src/app/useSurmaiContext.ts';
 import { SurmaiTileLayer } from '@src/components/maps/SurmaiTileLayer.tsx';
 import { ActivityExplorerModal } from '@src/components/trip/activities/ActivityExplorerModal.tsx';
+import { FindOnMap } from '@src/components/trip/map/FindOnMap.tsx';
 import { LiveFlights } from '@src/components/trip/map/LiveFlights.tsx';
 import { FitToPoints, TripEntryLayers } from '@src/components/trip/map/TripEntryLayers.tsx';
 import classes from '@src/components/trip/map/TripMap.module.css';
@@ -18,6 +19,7 @@ import { kindLabel, missingLabel } from '@src/components/trip/map/tripMapLabels.
 import { ENTRY_COLORS, iconForEntry } from '@src/components/trip/map/tripMarkerIcons.ts';
 import { useTripMapData } from '@src/components/trip/map/useTripMapData.ts';
 
+import type { UnplacedEntry } from '@src/components/trip/map/tripMapData.ts';
 import type { Trip } from '@src/types/trips.ts';
 
 export const TripMap = ({ trip }: { trip: Trip }) => {
@@ -25,7 +27,7 @@ export const TripMap = ({ trip }: { trip: Trip }) => {
   const tripId = trip.id;
 
   const { mapData, loading } = useTripMapData(tripId);
-  const { placesExplorerEnabled, offline } = useSurmaiContext();
+  const { placesExplorerEnabled, placeSearchEnabled, offline } = useSurmaiContext();
   const canExplore = placesExplorerEnabled && trip.canUpdate && !offline;
   const [explorerOpened, { open: openExplorer, close: closeExplorer }] = useDisclosure(false);
 
@@ -35,6 +37,17 @@ export const TripMap = ({ trip }: { trip: Trip }) => {
   }, [mapData, trip.destinations]);
 
   const initialBounds = boundsOf(points);
+
+  // What stands in the middle of its town is worth naming only to someone who can look it up
+  const canFind = placeSearchEnabled && trip.canUpdate && !offline;
+  const toFind: UnplacedEntry[] = [
+    ...mapData.unplaced,
+    ...(canFind
+      ? mapData.markers
+          .filter((marker) => marker.approximate)
+          .map((marker): UnplacedEntry => ({ ...marker, missing: 'exact' }))
+      : []),
+  ];
 
   const legend = (['transportation', 'lodging', 'activity'] as const).map((type) => (
     <span key={type} className={classes.chip}>
@@ -78,7 +91,7 @@ export const TripMap = ({ trip }: { trip: Trip }) => {
         </Box>
       </Card>
 
-      {!loading && mapData.unplaced.length > 0 && (
+      {!loading && toFind.length > 0 && (
         <Card withBorder data-testid="trip-map-unplaced">
           <Group gap={6} mb={2}>
             <IconMapPinOff size={14} color="var(--mantine-color-dimmed)" />
@@ -93,7 +106,7 @@ export const TripMap = ({ trip }: { trip: Trip }) => {
             )}
           </Text>
           <div role="list">
-            {mapData.unplaced.map((entry) => {
+            {toFind.map((entry) => {
               const EntryIcon = iconForEntry(entry);
               const color = ENTRY_COLORS[entry.entryType];
               return (
@@ -112,6 +125,11 @@ export const TripMap = ({ trip }: { trip: Trip }) => {
                       {kindLabel(t, entry)} · {missingLabel(t, entry)}
                     </Text>
                   </div>
+                  {(entry.missing === 'place' || entry.missing === 'exact') && (
+                    <div className={classes.find}>
+                      <FindOnMap trip={trip} entry={entry} />
+                    </div>
+                  )}
                 </div>
               );
             })}
