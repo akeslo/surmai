@@ -27,7 +27,13 @@ export const statusBadge = (t: TFunction, status: FlightStatus) => {
             }),
           }
         : { color: 'blue', label: t('flight_status_departed', 'In the air') };
+    case 'unknown':
+      return { color: 'gray', label: t('flight_status_unknown', 'No live signal') };
     default:
+      // Someone who only hears the aircraft cannot promise that it is on time
+      if (status.estimated && status.departureDelayMinutes < LATE) {
+        return { color: 'blue', label: t('flight_status_on_ground', 'Not left yet') };
+      }
       return status.departureDelayMinutes >= LATE
         ? {
             color: 'orange',
@@ -36,3 +42,9 @@ export const statusBadge = (t: TFunction, status: FlightStatus) => {
         : { color: 'green', label: t('flight_status_on_time', 'On time') };
   }
 };
+
+const SOURCES: Record<string, string> = { 'adsb.lol': 'https://www.adsb.lol', 'adsb.fi': 'https://adsb.fi' };
+
+/** Who gave the position of a flight's aircraft, to credit them. */
+export const positionSource = (status: Pick<FlightStatus, 'source'>) =>
+  status.source && SOURCES[status.source] ? { name: status.source, url: SOURCES[status.source] } : undefined;

@@ -25,7 +25,18 @@ export const getFlightRoute = (flightNumber: string): Promise<FlightRoute> => {
   });
 };
 
-export type FlightStatusState = 'scheduled' | 'delayed' | 'departed' | 'landed' | 'cancelled' | 'diverted';
+export type FlightStatusState = 'scheduled' | 'delayed' | 'departed' | 'landed' | 'cancelled' | 'diverted' | 'unknown';
+
+/** Where an aircraft was last heard. */
+export type FlightPosition = {
+  latitude: number;
+  longitude: number;
+  altitudeFeet: number;
+  onGround: boolean;
+  speedKnots: number;
+  heading: number;
+  seenAt: string;
+};
 
 /** Where a flight stands on the day it flies, from the flight provider. Times are UTC. */
 export type FlightStatus = {
@@ -44,6 +55,11 @@ export type FlightStatus = {
   scheduledArrival?: string;
   estimatedArrival?: string;
   actualArrival?: string;
+  position?: FlightPosition;
+  /** Worked out from where the aircraft is; no airline or airport said it */
+  estimated?: boolean;
+  /** Who to credit for the position */
+  source?: string;
   checkedAt: string;
 };
 

@@ -4,11 +4,15 @@ import dayjs from 'dayjs';
 import { useSurmaiContext } from '@src/app/useSurmaiContext.ts';
 import { getFlightStatus } from '@src/lib/api';
 
+import type { FlightStatus } from '@src/lib/api';
 import type { Transportation } from '@src/types/trips.ts';
 import type { Dayjs } from 'dayjs';
 
 /** How often a flight's status is asked for again while it is on screen. */
 export const FLIGHT_STATUS_REFRESH = 10 * 60 * 1000;
+
+/** The same for a flight whose aircraft is followed, which moves. The server decides when to ask for more. */
+export const FLIGHT_POSITION_REFRESH = 60 * 1000;
 
 /**
  * Whether today could be a day the flight flies. Times on trips are the local
@@ -27,6 +31,9 @@ export const mayBeFlightDay = (
   return leaves <= tomorrow && lands >= yesterday;
 };
 
+const refreshEvery = (status: FlightStatus | null | undefined) =>
+  status?.estimated && status.status !== 'landed' ? FLIGHT_POSITION_REFRESH : FLIGHT_STATUS_REFRESH;
+
 /** The live status of a flight on the days it flies, kept fresh while it shows. */
 export const useFlightStatus = (transportation: Transportation) => {
   const { offline } = useSurmaiContext();
@@ -41,8 +48,8 @@ export const useFlightStatus = (transportation: Transportation) => {
     queryKey: ['flightStatus', transportation.id],
     queryFn: () => getFlightStatus(transportation.id),
     enabled,
-    staleTime: FLIGHT_STATUS_REFRESH / 2,
-    refetchInterval: FLIGHT_STATUS_REFRESH,
+    staleTime: ({ state }) => refreshEvery(state.data) / 2,
+    refetchInterval: ({ state }) => refreshEvery(state.data),
     retry: false,
   });
   return enabled ? data || null : null;

@@ -12,7 +12,7 @@ import { showErrorNotification, showSaveSuccessNotification } from '@src/lib/not
 
 export type FlightInfoProviderSettings = {
   enabled: boolean;
-  provider?: 'adsdb_com' | 'flightaware';
+  provider?: 'adsbdb' | 'adsb' | 'flightaware';
   apiKey?: string;
   /** Tells people about changes to their flights */
   alerts?: boolean;
@@ -41,6 +41,7 @@ export const FlightInfoProviderSettings = () => {
 
   const [opened, { open: openForm, close: closeForm }] = useDisclosure(flightInfo?.enabled);
   const [apiKeyRequired, setApiKeyRequired] = useState(flightInfo?.provider === 'flightaware');
+  const [follows, setFollows] = useState(flightInfo?.provider === 'adsb');
   const [alerts, setAlerts] = useState(!!flightInfo?.alerts);
 
   const form = useForm<FlightInfoProviderSettings>({
@@ -70,6 +71,7 @@ export const FlightInfoProviderSettings = () => {
       monthlyLookups: flightInfo.monthlyLookups || DEFAULT_MONTHLY_LOOKUPS,
     });
     setApiKeyRequired(flightInfo.provider === 'flightaware');
+    setFollows(flightInfo.provider === 'adsb');
     setAlerts(!!flightInfo.alerts);
 
     if (flightInfo.enabled) {
@@ -91,6 +93,7 @@ export const FlightInfoProviderSettings = () => {
 
   form.watch('provider', ({ value }) => {
     setApiKeyRequired(value === 'flightaware');
+    setFollows(value === 'adsb');
   });
 
   form.watch('alerts', ({ value }) => setAlerts(!!value));
@@ -161,6 +164,7 @@ export const FlightInfoProviderSettings = () => {
             required
             data={[
               { value: 'adsbdb', label: 'adsbdb.com' },
+              { value: 'adsb', label: t('flight_provider_adsb', 'adsb.lol (live position)') },
               { value: 'flightaware', label: 'flightaware.com' },
             ]}
             key={form.key('provider')}
@@ -184,7 +188,12 @@ export const FlightInfoProviderSettings = () => {
                 'flight_status_flightaware_note',
                 'FlightAware also gives the status of a flight on the day it flies: on time or late, gate and terminal. While someone has the trip open, Surmai asks at most once every 10 minutes for each flight, and each lookup uses your FlightAware API calls.'
               )
-            : t(
+            : follows
+              ? t(
+                  'flight_status_adsb_note',
+                  'Shows where the aircraft is on the day it flies, and estimates a delay or the landing from that. No key is needed. Surmai asks adsb.lol and then adsb.fi, from an hour before a flight leaves until it has landed, and sends them the call sign only. They do not know about cancellations or gates. Routes come from adsbdb.com.'
+                )
+              : t(
                 'flight_status_adsbdb_note',
                 'adsbdb.com has routes only, so flights show no gate or delay on the day they fly. FlightAware does.'
               )}

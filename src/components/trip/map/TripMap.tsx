@@ -10,6 +10,7 @@ import 'leaflet/dist/leaflet.css';
 import { useSurmaiContext } from '@src/app/useSurmaiContext.ts';
 import { SurmaiTileLayer } from '@src/components/maps/SurmaiTileLayer.tsx';
 import { ActivityExplorerModal } from '@src/components/trip/activities/ActivityExplorerModal.tsx';
+import { LiveFlights } from '@src/components/trip/map/LiveFlights.tsx';
 import { FitToPoints, TripEntryLayers } from '@src/components/trip/map/TripEntryLayers.tsx';
 import classes from '@src/components/trip/map/TripMap.module.css';
 import { boundsOf, destinationPositions, entryLink } from '@src/components/trip/map/tripMapData.ts';
@@ -72,6 +73,7 @@ export const TripMap = ({ trip }: { trip: Trip }) => {
             <FitToPoints points={points} />
 
             <TripEntryLayers tripId={tripId} data={mapData} showLinks />
+            <LiveFlights tripId={tripId} />
           </MapContainer>
         </Box>
       </Card>
