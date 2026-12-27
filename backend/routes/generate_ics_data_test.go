@@ -442,3 +442,20 @@ func TestCalendarSaysWhichBookingsArePending(t *testing.T) {
 		}
 	}
 }
+
+func TestTheCalendarSaysWhatATableIsBookedFor(t *testing.T) {
+	app := testutil.NewApp(t)
+	owner := testutil.CreateUser(t, app, "owner@example.com")
+	trip := testutil.CreateTrip(t, app, owner, map[string]any{})
+	testutil.CreateRecord(t, app, "activities", map[string]any{
+		"trip": trip.Id, "type": "restaurant", "name": "The Corner Table", "address": "1 Shore Road",
+		"startDate": "2026-06-02 19:00:00.000Z", "confirmationCode": "TABLE1", "metadata": map[string]any{"partySize": 4},
+	})
+
+	body, _ := calendarFor(t, app, trip, owner)
+	for _, want := range []string{"SUMMARY:The Corner Table", "Table for 4", "Confirmation: TABLE1"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the calendar is missing %q\n%s", want, body)
+		}
+	}
+}

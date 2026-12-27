@@ -1,4 +1,11 @@
-import { IconBed, IconDoorExit, IconPlaneDeparture, IconTicket, IconTransfer } from '@tabler/icons-react';
+import {
+  IconBed,
+  IconDoorExit,
+  IconPlaneDeparture,
+  IconTicket,
+  IconToolsKitchen2,
+  IconTransfer,
+} from '@tabler/icons-react';
 
 import { typeIcons } from '@src/components/trip/transportation/typeIcons.ts';
 
@@ -8,6 +15,7 @@ export const AgendaIcon = ({ event, size = 18 }: { event: AgendaEvent; size?: nu
   if (event.kind === 'flight') return <IconPlaneDeparture size={size} stroke={1.6} />;
   if (event.kind === 'check_in') return <IconBed size={size} stroke={1.6} />;
   if (event.kind === 'check_out') return <IconDoorExit size={size} stroke={1.6} />;
+  if (event.activity?.type === 'restaurant') return <IconToolsKitchen2 size={size} stroke={1.6} />;
   if (event.kind === 'activity') return <IconTicket size={size} stroke={1.6} />;
   const Icon = typeIcons[event.transportation?.type as keyof typeof typeIcons] || IconTransfer;
   return <Icon size={size} stroke={1.6} />;

@@ -217,12 +217,15 @@ const rowsFor = (
   return [
     {
       time: startsToday ? bookingTime(activity, 'start', user) : undefined,
-      type: t('activity_label', 'Activity'),
+      type: activity.type === 'restaurant' ? t('restaurant_label', 'Restaurant') : t('activity_label', 'Activity'),
       tone: TONES.activity,
       title: activity.name,
       meta: [
         activity.metadata?.isDraft ? t('activity_draft', 'Draft') : pending(activity.status),
         activity.address,
+        activity.metadata?.partySize
+          ? t('restaurant_table_for', 'table for {{people}}', { people: activity.metadata.partySize })
+          : '',
         endsToday && until ? t('itinerary_until', 'until {{time}}', { time: until }) : '',
         startsToday && activity.confirmationCode
           ? `${t('transportation_confirmation_code', 'Confirmation Code')} ${activity.confirmationCode}`

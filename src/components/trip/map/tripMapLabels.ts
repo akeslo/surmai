@@ -25,7 +25,9 @@ export const kindLabel = (t: TFunction, entry: Pick<TripMapEntry, 'entryType' | 
       ? transportationKindKeys[entry.kind]
       : entry.entryType === 'lodging'
         ? lodgingKindKeys[entry.kind]
-        : (['trip_map_activity', 'Activity'] as [string, string]);
+        : entry.kind === 'restaurant'
+          ? (['restaurant_label', 'Restaurant'] as [string, string])
+          : (['trip_map_activity', 'Activity'] as [string, string]);
   return keys ? t(keys[0], keys[1]) : entry.kind;
 };
 

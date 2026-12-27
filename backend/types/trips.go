@@ -87,6 +87,7 @@ type Lodging struct {
 
 type Activity struct {
 	Id                   string          `json:"id"`
+	Type                 string          `json:"type,omitempty"`
 	Name                 string          `json:"name"`
 	Description          string          `json:"description"`
 	Address              string          `json:"address"`

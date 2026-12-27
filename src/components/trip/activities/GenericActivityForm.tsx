@@ -1,4 +1,4 @@
-import { Button, Grid, Textarea, TextInput } from '@mantine/core';
+import { Button, Grid, NumberInput, Textarea, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -54,6 +54,7 @@ export const GenericActivityForm = ({
   const [saving, setSaving] = useState<boolean>(false);
   const [untimed, setUntimed] = useState<BookingEnd[]>(activity?.untimed || []);
   const [status, setStatus] = useState<BookingState | ''>(activity?.status || '');
+  const isRestaurant = activity?.type === 'restaurant';
 
   // Get expense from map if activity has an expenseId
   const expense = activity?.expenseId && expenseMap ? expenseMap.get(activity.expenseId) : undefined;
@@ -71,6 +72,8 @@ export const GenericActivityForm = ({
       link: activity?.link,
       place: activity?.metadata?.place,
       travellers: activity?.travellers || [],
+      confirmationCode: activity?.confirmationCode,
+      partySize: activity?.metadata?.partySize || '',
     },
   });
 
@@ -91,10 +94,10 @@ export const GenericActivityForm = ({
         existingAttachmentIds: (exitingAttachments || []).map((a: Attachment) => a.id),
         expense: hasCost
           ? {
-              name: `Activity: ${values.name}`,
+              name: `${isRestaurant ? 'Restaurant' : 'Activity'}: ${values.name}`,
               cost: { value: values.cost as number, currency: values.currencyCode as string },
               occurredOn: fakeAsUtcString(values.startDate),
-              category: 'activities',
+              category: isRestaurant ? 'food' : 'activities',
             }
           : undefined,
         entityData: {
@@ -102,13 +105,16 @@ export const GenericActivityForm = ({
           description: values.description,
           address: values.address,
           startDate: fakeAsUtcString(placeholderTime(values.startDate, 'start', untimed)),
-          endDate: fakeAsUtcString(placeholderTime(values.endDate, 'end', untimed)),
+          // A table is booked for a time, not until one
+          ...(isRestaurant
+            ? { type: 'restaurant', confirmationCode: values.confirmationCode || '' }
+            : { endDate: fakeAsUtcString(placeholderTime(values.endDate, 'end', untimed)) }),
           untimed,
           status,
           link: values.link,
           travellers: values.travellers || [],
           cost: { value: values.cost, currency: values.currencyCode },
-          metadata: { place: values.place },
+          metadata: { place: values.place, ...(isRestaurant && values.partySize && { partySize: Number(values.partySize) }) },
         },
       };
 
@@ -127,8 +133,16 @@ export const GenericActivityForm = ({
           <TextInput
             name={'name'}
             label={t('activity_name', 'Name')}
-            description={t('activity_name_desc', 'Name of the activity e.g. Hike to Diamond Head')}
-            placeholder={t('activity_name_placeholder', 'e.g. Hike to Diamond Head')}
+            description={
+              isRestaurant
+                ? t('restaurant_name_desc', 'Name of the restaurant')
+                : t('activity_name_desc', 'Name of the activity e.g. Hike to Diamond Head')
+            }
+            placeholder={
+              isRestaurant
+                ? t('restaurant_name_placeholder', 'e.g. The Corner Table')
+                : t('activity_name_placeholder', 'e.g. Hike to Diamond Head')
+            }
             required
             key={form.key('name')}
             {...form.getInputProps('name')}
@@ -158,7 +172,11 @@ export const GenericActivityForm = ({
           <TextInput
             name={'address'}
             label={t('activity_address', 'Address')}
-            description={t('activity_address_desc', 'Location of the activity')}
+            description={
+              isRestaurant
+                ? t('restaurant_address_desc', 'Location of the restaurant')
+                : t('activity_address_desc', 'Location of the activity')
+            }
             required
             key={form.key('address')}
             {...form.getInputProps('address')}
@@ -172,8 +190,12 @@ export const GenericActivityForm = ({
             dropdownType="modal"
             valueFormat={getFormatDateTimeString(user)}
             name={'startDate'}
-            label={t('activity_start_date', 'Start Date')}
-            description={t('activity_start_date_desc', 'Activity start date and time')}
+            label={isRestaurant ? t('restaurant_time', 'Date and time') : t('activity_start_date', 'Start Date')}
+            description={
+              isRestaurant
+                ? t('restaurant_time_desc', 'When the table is booked for')
+                : t('activity_start_date_desc', 'Activity start date and time')
+            }
             clearable
             required
             defaultDate={trip.startDate}
@@ -190,7 +212,22 @@ export const GenericActivityForm = ({
             }}
           />
         </Grid.Col>
-        <Grid.Col span={{ base: 12, md: 6 }}>
+        {isRestaurant && (
+          <Grid.Col span={{ base: 12, md: 6 }}>
+            <NumberInput
+              name={'partySize'}
+              label={t('restaurant_party_size', 'Table for')}
+              description={t('restaurant_party_size_desc', 'How many people the table is for')}
+              min={1}
+              max={99}
+              allowDecimal={false}
+              allowNegative={false}
+              key={form.key('partySize')}
+              {...form.getInputProps('partySize')}
+            />
+          </Grid.Col>
+        )}
+        {!isRestaurant && <Grid.Col span={{ base: 12, md: 6 }}>
           <BookingTimeField
             end="end"
             untimed={untimed}
@@ -214,7 +251,18 @@ export const GenericActivityForm = ({
               format: getTimePickerFormat(user)
             }}
           />
-        </Grid.Col>
+        </Grid.Col>}
+        {isRestaurant && (
+          <Grid.Col span={{ base: 12, md: 6 }}>
+            <TextInput
+              name={'confirmationCode'}
+              label={t('lodging_confirmation_code', 'Confirmation Code')}
+              description={t('restaurant_confirmation_desc', 'Confirmation Code or the name the table is under')}
+              key={form.key('confirmationCode')}
+              {...form.getInputProps('confirmationCode')}
+            />
+          </Grid.Col>
+        )}
         <Grid.Col span={{ base: 12, md: 6 }}>
           <TextInput
             name={'link'}
@@ -231,7 +279,11 @@ export const GenericActivityForm = ({
             currencyCodeKey={form.key('currencyCode')}
             currencyCodeProps={form.getInputProps('currencyCode')}
             label={t('activity_cost', 'Cost')}
-            description={t('activity_cost_desc', 'Charges for this activity')}
+            description={
+              isRestaurant
+                ? t('restaurant_cost_desc', 'Bill or deposit')
+                : t('activity_cost_desc', 'Charges for this activity')
+            }
           />
         </Grid.Col>
 

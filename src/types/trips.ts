@@ -278,8 +278,12 @@ export const enum LodgingType {
   CAMP_SITE = 'camp_site',
 }
 
+export type ActivityType = 'restaurant';
+
 export interface Activity extends RecordModel {
   id: string;
+  /** Empty for an activity of no particular kind */
+  type?: ActivityType | '';
   name: string;
   description: string;
   address?: string;
@@ -300,6 +304,9 @@ export interface Activity extends RecordModel {
 export type CreateActivity = Omit<Activity, 'id'>;
 
 export type ActivityFormSchema = {
+  /** Restaurants only */
+  confirmationCode?: string;
+  partySize?: number | string;
   name?: string;
   description?: string;
   address?: string;

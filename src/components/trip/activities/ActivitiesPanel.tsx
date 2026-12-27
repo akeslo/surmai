@@ -1,6 +1,6 @@
 import { ActionIcon, Button, Modal } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconMap2, IconPlus, IconTicket } from '@tabler/icons-react';
+import { IconMap2, IconTicket, IconToolsKitchen2 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -90,8 +90,15 @@ export const ActivitiesPanel = ({
               </Button>
             )}
             <AddTypeButtons
-              items={[{ type: 'activity', label: t('activity_label', 'Activity'), icon: <IconPlus size={15} /> }]}
-              onAdd={() => addEntry()}
+              items={[
+                { type: 'activity', label: t('activity_label', 'Activity'), icon: <IconTicket size={15} /> },
+                {
+                  type: 'restaurant',
+                  label: t('restaurant_label', 'Restaurant'),
+                  icon: <IconToolsKitchen2 size={15} />,
+                },
+              ]}
+              onAdd={(type) => addEntry(type === 'restaurant' ? ({ type } as Activity) : undefined)}
             />
           </>
         )
@@ -101,7 +108,11 @@ export const ActivitiesPanel = ({
         opened={formOpened}
         fullScreen={isMobile}
         size="xl"
-        title={t('activity_add_new', 'Add Activity')}
+        title={
+          prefill?.type === 'restaurant'
+            ? t('restaurant_add_new', 'Add Restaurant')
+            : t('activity_add_new', 'Add Activity')
+        }
         onClose={() => {
           closeForm();
         }}

@@ -1,7 +1,7 @@
 import { Anchor, Badge, Modal, Text } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { openConfirmModal } from '@mantine/modals';
-import { IconTicket } from '@tabler/icons-react';
+import { IconTicket, IconToolsKitchen2 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 
 import { useSurmaiContext } from '@src/app/useSurmaiContext.ts';
@@ -41,6 +41,10 @@ export const GenericActivityData = ({
   const [formOpened, { open: openForm, close: closeForm }] = useDisclosure(false);
   const { isMobile } = useSurmaiContext();
   const { user } = useCurrentUser();
+  const isRestaurant = activity.type === 'restaurant';
+  const Icon = isRestaurant ? IconToolsKitchen2 : IconTicket;
+  const typeLabel = isRestaurant ? t('restaurant_label', 'Restaurant') : t('activity_label', 'Activity');
+  const partySize = activity.metadata?.partySize;
 
   const attachments = tripAttachments?.filter((attachment) => {
     return activity.attachmentReferences?.includes(attachment.id);
@@ -56,9 +60,9 @@ export const GenericActivityData = ({
       badge={<BookingStatusBadge status={activity.status} />}
       link={activity.link}
       onDuplicate={onDuplicate}
-      icon={<IconTicket size={17} stroke={1.6} />}
+      icon={<Icon size={17} stroke={1.6} />}
       tone="teal"
-      typeLabel={t('activity_label', 'Activity')}
+      typeLabel={typeLabel}
       title={
         <>
           <span>{activity.name}</span>
@@ -91,7 +95,13 @@ export const GenericActivityData = ({
         </>
       }
       {...formatSpan(activity.startDate, activity.endDate, user, activity.untimed)}
-      fields={[{ label: t('cost', 'Cost'), value: expense?.cost?.value ? formatCost(expense.cost) : undefined }]}
+      fields={[
+        ...(partySize ? [{ label: t('restaurant_party_size', 'Table for'), value: String(partySize) }] : []),
+        ...(activity.confirmationCode
+          ? [{ label: t('lodging_confirmation_code', 'Confirmation Code'), value: activity.confirmationCode }]
+          : []),
+        { label: t('cost', 'Cost'), value: expense?.cost?.value ? formatCost(expense.cost) : undefined },
+      ]}
       details={
         <>
           <TravellerBadges travellerIds={activity.travellers} tripTravellers={tripTravellers} />
@@ -109,7 +119,7 @@ export const GenericActivityData = ({
       }}
       onDelete={() => {
         openConfirmModal({
-          title: t('delete_activity', 'Delete Activity'),
+          title: isRestaurant ? t('restaurant_delete', 'Delete Restaurant') : t('delete_activity', 'Delete Activity'),
           confirmProps: { color: 'red' },
           children: <Text size="sm">{t('deletion_confirmation', 'This action cannot be undone.')}</Text>,
           labels: {
@@ -120,8 +130,10 @@ export const GenericActivityData = ({
           onConfirm: () => {
             deleteActivity(activity.id, trip.id).then(() => {
               showDeleteNotification({
-                title: t('activity_label', 'Activity'),
-                message: t('activity_deleted', 'Activity {{name}} has been deleted', { name: activity.name }),
+                title: typeLabel,
+                message: isRestaurant
+                  ? t('restaurant_deleted', 'Restaurant {{name}} has been deleted', { name: activity.name })
+                  : t('activity_deleted', 'Activity {{name}} has been deleted', { name: activity.name }),
               });
               refetch();
             });
@@ -133,7 +145,7 @@ export const GenericActivityData = ({
         opened={formOpened}
         fullScreen={isMobile}
         size="xl"
-        title={t('activity_edit', 'Edit Activity')}
+        title={isRestaurant ? t('restaurant_edit', 'Edit Restaurant') : t('activity_edit', 'Edit Activity')}
         onClose={() => {
           closeForm();
         }}

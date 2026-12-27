@@ -82,6 +82,7 @@ type Lodging struct {
 // Activity is a planned activity.
 type Activity struct {
 	Id               string         `json:"id"`
+	Type             string         `json:"type,omitempty" jsonschema:"restaurant for a table or a meal; absent for any other activity"`
 	Name             string         `json:"name"`
 	Description      string         `json:"description,omitempty"`
 	Address          string         `json:"address,omitempty"`
@@ -275,6 +276,7 @@ func toLodging(r *core.Record, index map[string]*core.Record) Lodging {
 func toActivity(r *core.Record, index map[string]*core.Record) Activity {
 	return Activity{
 		Id:               r.Id,
+		Type:             r.GetString("type"),
 		Name:             r.GetString("name"),
 		Description:      plainText(r.GetString("description")),
 		Address:          r.GetString("address"),
