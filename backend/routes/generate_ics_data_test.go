@@ -417,3 +417,28 @@ func TestCalendarShowsBookingsWithoutATimeAsDays(t *testing.T) {
 		}
 	}
 }
+
+func TestCalendarSaysWhichBookingsArePending(t *testing.T) {
+	app := testutil.NewApp(t)
+	owner := testutil.CreateUser(t, app, "owner@example.com")
+	trip := testutil.CreateTrip(t, app, owner, map[string]any{
+		"name": "Coast", "startDate": "2026-06-01 00:00:00.000Z", "endDate": "2026-06-05 00:00:00.000Z",
+	})
+	for name, status := range map[string]string{"Tour": "pending", "Museum": "confirmed", "Walk": ""} {
+		testutil.CreateRecord(t, app, "activities", map[string]any{
+			"trip": trip.Id, "name": name, "address": "1 Shore Road", "startDate": "2026-06-02 10:00:00.000Z", "status": status,
+		})
+	}
+
+	ics, _ := calendarFor(t, app, trip, owner)
+	for name, want := range map[string]string{"Tour": "STATUS:TENTATIVE", "Museum": "STATUS:CONFIRMED", "Walk": ""} {
+		for _, event := range strings.Split(ics, "BEGIN:VEVENT") {
+			if !strings.Contains(event, "SUMMARY:"+name) {
+				continue
+			}
+			if want == "" && strings.Contains(event, "STATUS:") || !strings.Contains(event, want) {
+				t.Errorf("%s: expected status %q\n%s", name, want, event)
+			}
+		}
+	}
+}

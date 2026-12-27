@@ -121,6 +121,9 @@ export type ExpenseFormSchema = {
   splits: ExpenseSplit[];
 };
 
+/** How a booking stands; empty when nobody has said */
+export type BookingState = 'pending' | 'confirmed';
+
 export type Transportation = Entity & {
   type: string;
   origin: string;
@@ -133,6 +136,7 @@ export type Transportation = Entity & {
   arrivalTimezone?: string;
   /** The ends whose time is not known; see src/lib/untimed.ts */
   untimed?: BookingEnd[];
+  status?: BookingState | '';
   trip: string;
   metadata: { [key: string]: any };
   attachments?: string[];
@@ -239,6 +243,7 @@ export type Lodging = {
   endDate: string;
   timezone?: string;
   untimed?: BookingEnd[];
+  status?: BookingState | '';
   trip: string;
   confirmationCode?: string;
   metadata?: { [key: string]: any };
@@ -282,6 +287,7 @@ export interface Activity extends RecordModel {
   endDate?: string;
   timezone?: string;
   untimed?: BookingEnd[];
+  status?: BookingState | '';
   cost?: Cost;
   trip: string;
   attachments?: string[];

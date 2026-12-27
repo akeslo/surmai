@@ -57,6 +57,7 @@ type Transportation struct {
 	// The IANA time zones of the two ends, when Surmai knows them.
 	OriginTimezone      string         `json:"originTimezone,omitempty"`
 	DestinationTimezone string         `json:"destinationTimezone,omitempty"`
+	Status              string         `json:"status,omitempty" jsonschema:"pending or confirmed; absent when nobody has said"`
 	Cost                *Money         `json:"cost,omitempty"`
 	Link                string         `json:"link,omitempty"`
 	Details             map[string]any `json:"details,omitempty" jsonschema:"extra fields such as provider, flightNumber, reservation, seats or notes"`
@@ -72,6 +73,7 @@ type Lodging struct {
 	CheckOut         string         `json:"checkOut,omitempty" jsonschema:"local time at the lodging, or only its day when no time is known"`
 	Timezone         string         `json:"timezone,omitempty" jsonschema:"the IANA time zone of the lodging, when Surmai knows it"`
 	ConfirmationCode string         `json:"confirmationCode,omitempty"`
+	Status           string         `json:"status,omitempty" jsonschema:"pending or confirmed; absent when nobody has said"`
 	Cost             *Money         `json:"cost,omitempty"`
 	Link             string         `json:"link,omitempty"`
 	Details          map[string]any `json:"details,omitempty"`
@@ -87,6 +89,7 @@ type Activity struct {
 	End              string         `json:"end,omitempty" jsonschema:"local time at the place, or only its day when no time is known"`
 	Timezone         string         `json:"timezone,omitempty" jsonschema:"the IANA time zone of the place, when Surmai knows it"`
 	ConfirmationCode string         `json:"confirmationCode,omitempty"`
+	Status           string         `json:"status,omitempty" jsonschema:"pending or confirmed; absent when nobody has said"`
 	Cost             *Money         `json:"cost,omitempty"`
 	Link             string         `json:"link,omitempty"`
 	Details          map[string]any `json:"details,omitempty"`
@@ -245,6 +248,7 @@ func toTransportation(r *core.Record, index map[string]*core.Record) Transportat
 		Arrival:             timeOf(r, untimed.End),
 		OriginTimezone:      r.GetString("departureTimezone"),
 		DestinationTimezone: r.GetString("arrivalTimezone"),
+		Status:              r.GetString("status"),
 		Cost:                linkedCost(r, index),
 		Link:                r.GetString("link"),
 		Details:             details(r),
@@ -261,6 +265,7 @@ func toLodging(r *core.Record, index map[string]*core.Record) Lodging {
 		CheckOut:         timeOf(r, untimed.End),
 		Timezone:         r.GetString("timezone"),
 		ConfirmationCode: r.GetString("confirmationCode"),
+		Status:           r.GetString("status"),
 		Cost:             linkedCost(r, index),
 		Link:             r.GetString("link"),
 		Details:          details(r),
@@ -277,6 +282,7 @@ func toActivity(r *core.Record, index map[string]*core.Record) Activity {
 		End:              timeOf(r, untimed.End),
 		Timezone:         r.GetString("timezone"),
 		ConfirmationCode: r.GetString("confirmationCode"),
+		Status:           r.GetString("status"),
 		Cost:             linkedCost(r, index),
 		Link:             r.GetString("link"),
 		Details:          details(r),

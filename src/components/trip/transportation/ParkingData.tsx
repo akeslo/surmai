@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useSurmaiContext } from '@src/app/useSurmaiContext.ts';
 import { useCurrentUser } from '@src/auth/useCurrentUser.ts';
 import { Attachments } from '@src/components/trip/attachments/Attachments.tsx';
+import { BookingStatusBadge } from '@src/components/trip/BookingStatus.tsx';
 import { DataLine, EntryNotes } from '@src/components/trip/DataLine.tsx';
 import { formatCost } from '@src/components/trip/expenses/helper.ts';
 import { ParkingForm } from '@src/components/trip/transportation/ParkingForm.tsx';
@@ -48,6 +49,7 @@ export const ParkingData = ({
     <DataLine
       trip={trip}
       recordId={parking.id}
+      badge={<BookingStatusBadge status={parking.status} />}
       link={parking.link}
       onDuplicate={onDuplicate}
       icon={<IconParking size={17} stroke={1.6} />}

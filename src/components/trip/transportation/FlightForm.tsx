@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { useCurrentUser } from '@src/auth/useCurrentUser.ts';
 import { useNeedsServer } from '@src/components/offline/useNeedsServer.ts';
 import { AttachmentsUploadField } from '@src/components/trip/attachments/AttachmentsUploadField.tsx';
+import { BookingStatusSelect } from '@src/components/trip/BookingStatus.tsx';
 import { BookingTimeField } from '@src/components/trip/BookingTimeField.tsx';
 import { AirlineSelect } from '@src/components/trip/transportation/AirlineSelect.tsx';
 import { AirportSelect } from '@src/components/trip/transportation/AirportSelect.tsx';
@@ -27,6 +28,7 @@ import type {
   Airline,
   Airport,
   Attachment,
+  BookingState,
   Expense,
   FlightFormSchema,
   Transportation,
@@ -57,6 +59,7 @@ export const FlightForm = ({
   const { user } = useCurrentUser();
   const [saving, setSaving] = useState<boolean>(false);
   const [untimed, setUntimed] = useState<BookingEnd[]>(transportation?.untimed || []);
+  const [status, setStatus] = useState<BookingState | ''>(transportation?.status || '');
 
   const [origin, setOrigin] = useState<Airport>(transportation?.metadata?.origin || transportation?.origin);
   const [destination, setDestination] = useState<Airport>(
@@ -148,6 +151,7 @@ export const FlightForm = ({
           departureTime: fakeAsUtcString(placeholderTime(values.departureTime, 'start', untimed)),
           arrivalTime: fakeAsUtcString(placeholderTime(values.arrivalTime, 'end', untimed)),
           untimed,
+          status,
           link: values.link,
           travellers: values.travellers || [],
           metadata: {
@@ -322,6 +326,9 @@ export const FlightForm = ({
             />
           </Grid.Col>
 
+          <Grid.Col span={{ base: 12, md: 6 }}>
+            <BookingStatusSelect value={status} onChange={setStatus} />
+          </Grid.Col>
           <Grid.Col span={12}>
             <TravellerMultiSelect
               tripTravellers={tripTravellers}

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useSurmaiContext } from '@src/app/useSurmaiContext.ts';
 import { useCurrentUser } from '@src/auth/useCurrentUser.ts';
 import { Attachments } from '@src/components/trip/attachments/Attachments.tsx';
+import { BookingStatusBadge } from '@src/components/trip/BookingStatus.tsx';
 import { DataLine, EntryNotes } from '@src/components/trip/DataLine.tsx';
 import { formatCost } from '@src/components/trip/expenses/helper.ts';
 import { GenericLodgingForm } from '@src/components/trip/lodging/GenericLodgingForm.tsx';
@@ -55,6 +56,7 @@ export const GenericLodgingData = ({
     <DataLine
       trip={trip}
       recordId={lodging.id}
+      badge={<BookingStatusBadge status={lodging.status} />}
       link={lodging.link}
       onDuplicate={onDuplicate}
       icon={<TypeIcon size={17} stroke={1.6} />}

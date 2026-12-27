@@ -45,6 +45,7 @@ type Entry struct {
 	Event  string `json:"event" jsonschema:"departure, arrival, in transit, check-in, check-out, stay or activity"`
 	Title  string `json:"title"`
 	Detail string `json:"detail,omitempty"`
+	Status string `json:"status,omitempty" jsonschema:"pending or confirmed; absent when nobody has said"`
 	Id     string `json:"id" jsonschema:"the id of the transportation, lodging or activity"`
 
 	at time.Time
@@ -211,12 +212,12 @@ func addTransportation(days *calendar, r *core.Record) {
 		if !arrival.IsZero() && !untimed.At(r, untimed.End) {
 			title += ", arriving " + arrival.Time().In(days.loc).Format("15:04")
 		}
-		days.add(departure.Time(), !untimed.At(r, untimed.Start), Entry{Kind: "transportation", Event: "departure", Title: title, Detail: detail, Id: r.Id})
+		days.add(departure.Time(), !untimed.At(r, untimed.Start), Entry{Kind: "transportation", Event: "departure", Title: title, Detail: detail, Id: r.Id, Status: r.GetString("status")})
 		return
 	}
 
 	days.add(departure.Time(), !untimed.At(r, untimed.Start), Entry{
-		Kind: "transportation", Event: "departure", Id: r.Id, Detail: detail,
+		Kind: "transportation", Event: "departure", Id: r.Id, Status: r.GetString("status"), Detail: detail,
 		Title: fmt.Sprintf("%s departs from %s", capitalize(kind), route),
 	})
 	// a long journey, such as a car rental, also covers the days in between
@@ -224,10 +225,10 @@ func addTransportation(days *calendar, r *core.Record) {
 		if sameDay(day, departure.Time(), days.loc) || sameDay(day, arrival.Time(), days.loc) {
 			return
 		}
-		days.add(day, false, Entry{Kind: "transportation", Event: "in transit", Id: r.Id, Title: fmt.Sprintf("%s from %s", capitalize(kind), route)})
+		days.add(day, false, Entry{Kind: "transportation", Event: "in transit", Id: r.Id, Status: r.GetString("status"), Title: fmt.Sprintf("%s from %s", capitalize(kind), route)})
 	})
 	days.add(arrival.Time(), !untimed.At(r, untimed.End), Entry{
-		Kind: "transportation", Event: "arrival", Id: r.Id,
+		Kind: "transportation", Event: "arrival", Id: r.Id, Status: r.GetString("status"),
 		Title: fmt.Sprintf("%s arrives at %s", capitalize(kind), r.GetString("destination")),
 	})
 }
@@ -240,7 +241,7 @@ func addLodging(days *calendar, r *core.Record) {
 	name := r.GetString("name")
 	detail := placeDetail(r)
 
-	days.add(checkIn.Time(), !untimed.At(r, untimed.Start), Entry{Kind: "lodging", Event: "check-in", Title: "Check in at " + name, Detail: detail, Id: r.Id})
+	days.add(checkIn.Time(), !untimed.At(r, untimed.Start), Entry{Kind: "lodging", Event: "check-in", Title: "Check in at " + name, Detail: detail, Id: r.Id, Status: r.GetString("status")})
 	if checkOut.IsZero() || !checkOut.Time().After(checkIn.Time()) {
 		return
 	}
@@ -248,9 +249,9 @@ func addLodging(days *calendar, r *core.Record) {
 		if sameDay(day, checkIn.Time(), days.loc) || sameDay(day, checkOut.Time(), days.loc) {
 			return
 		}
-		days.add(day, false, Entry{Kind: "lodging", Event: "stay", Title: "Staying at " + name, Id: r.Id})
+		days.add(day, false, Entry{Kind: "lodging", Event: "stay", Title: "Staying at " + name, Id: r.Id, Status: r.GetString("status")})
 	})
-	days.add(checkOut.Time(), !untimed.At(r, untimed.End), Entry{Kind: "lodging", Event: "check-out", Title: "Check out of " + name, Id: r.Id})
+	days.add(checkOut.Time(), !untimed.At(r, untimed.End), Entry{Kind: "lodging", Event: "check-out", Title: "Check out of " + name, Id: r.Id, Status: r.GetString("status")})
 }
 
 func addActivity(days *calendar, r *core.Record) {
@@ -270,7 +271,7 @@ func addActivity(days *calendar, r *core.Record) {
 			title += ", until " + end.Time().In(days.loc).Format(localLayout)
 		}
 	}
-	days.add(start.Time(), !untimed.At(r, untimed.Start), Entry{Kind: "activity", Event: "activity", Title: title, Detail: r.GetString("address"), Id: r.Id})
+	days.add(start.Time(), !untimed.At(r, untimed.Start), Entry{Kind: "activity", Event: "activity", Title: title, Detail: r.GetString("address"), Id: r.Id, Status: r.GetString("status")})
 }
 
 // summarizeDetails writes the most useful details of a journey on one line.

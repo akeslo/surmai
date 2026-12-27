@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useCurrentUser } from '@src/auth/useCurrentUser.ts';
 import { PlaceSelect } from '@src/components/places/PlaceSelect.tsx';
 import { AttachmentsUploadField } from '@src/components/trip/attachments/AttachmentsUploadField.tsx';
+import { BookingStatusSelect } from '@src/components/trip/BookingStatus.tsx';
 import { BookingTimeField } from '@src/components/trip/BookingTimeField.tsx';
 import { TravellerMultiSelect } from '@src/components/trip/TravellerMultiSelect.tsx';
 import { CurrencyInput } from '@src/components/util/CurrencyInput.tsx';
@@ -21,6 +22,7 @@ import type { SaveEntityPayload } from '@src/lib/api';
 import type { BookingEnd } from '@src/lib/untimed.ts';
 import type {
   Attachment,
+  BookingState,
   CarRentalFormSchema,
   Expense,
   Transportation,
@@ -50,6 +52,7 @@ export const CarRentalForm = ({
   const { user } = useCurrentUser();
   const [saving, setSaving] = useState<boolean>(false);
   const [untimed, setUntimed] = useState<BookingEnd[]>(carRental?.untimed || []);
+  const [status, setStatus] = useState<BookingState | ''>(carRental?.status || '');
 
   // Get expense from map if carRental has an expenseId
   const expense = carRental?.expenseId && expenseMap ? expenseMap.get(carRental.expenseId) : undefined;
@@ -107,6 +110,7 @@ export const CarRentalForm = ({
           departureTime: fakeAsUtcString(placeholderTime(values.pickupTime, 'start', untimed)),
           arrivalTime: fakeAsUtcString(placeholderTime(values.dropOffTime, 'end', untimed)),
           untimed,
+          status,
           metadata: {
             confirmationCode: values.confirmationCode,
             rentalCompany: values.rentalCompany,
@@ -254,6 +258,9 @@ export const CarRentalForm = ({
             description={t('link_desc', 'Related link')}
             {...form.getInputProps('link')}
           />
+        </Grid.Col>
+        <Grid.Col span={{ base: 12, md: 6 }}>
+          <BookingStatusSelect value={status} onChange={setStatus} />
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 6 }}>
           <TravellerMultiSelect

@@ -85,6 +85,7 @@ func createActivityEvent(cal *ics.Calendar, activity *bt.Activity, trip *bt.Trip
 	activityEvent.SetCreatedTime(time.Now())
 	activityEvent.SetDtStampTime(time.Now())
 	activityEvent.SetSummary(activity.Name)
+	setEventStatus(activityEvent, activity.Status)
 	description := activity.Description
 	if names := getTravellerNames(e.App, activity.Travellers); len(names) > 0 {
 		if description != "" {
@@ -140,6 +141,7 @@ func createLodgingEvent(cal *ics.Calendar, lodging *bt.Lodging, trip *bt.Trip, e
 		setEventStart(checkInEvent, lodging.StartDate.Time(), placeTz, 30*time.Minute)
 	}
 	checkInEvent.SetSummary(fmt.Sprintf("Check-in: %s", lodging.Name))
+	setEventStatus(checkInEvent, lodging.Status)
 	checkInEvent.SetLocation(lodging.Address)
 	if lodgingDescription != "" {
 		checkInEvent.SetDescription(lodgingDescription)
@@ -152,6 +154,7 @@ func createLodgingEvent(cal *ics.Calendar, lodging *bt.Lodging, trip *bt.Trip, e
 	stayEvent.SetAllDayStartAt(lodging.StartDate.Time())
 	stayEvent.SetAllDayEndAt(lodging.EndDate.Time())
 	stayEvent.SetSummary(fmt.Sprintf("Stay: %s", lodging.Name))
+	setEventStatus(stayEvent, lodging.Status)
 	stayEvent.SetLocation(lodging.Address)
 	stayEvent.SetTimeTransparency(ics.TransparencyTransparent) // Not busy
 	if lodgingDescription != "" {
@@ -175,6 +178,7 @@ func createLodgingEvent(cal *ics.Calendar, lodging *bt.Lodging, trip *bt.Trip, e
 		setEventStart(checkOutEvent, lodging.EndDate.Time(), placeTz, 30*time.Minute)
 	}
 	checkOutEvent.SetSummary(fmt.Sprintf("Check-out: %s", lodging.Name))
+	setEventStatus(checkOutEvent, lodging.Status)
 	checkOutEvent.SetLocation(lodging.Address)
 	checkOutEvent.SetURL(e.App.Settings().Meta.AppURL + "/trips/" + trip.Id)
 	if lodgingDescription != "" {
@@ -214,6 +218,8 @@ func addTransportationEvent(cal *ics.Calendar, transportation *bt.Transportation
 	} else {
 		setBookingTimes(transportEvent, transportation.Departure.Time(), departureTz, transportation.Arrival.Time(), arrivalTz, transportation.Untimed)
 	}
+
+	setEventStatus(transportEvent, transportation.Status)
 
 	eventDescription := make([]string, 0)
 
@@ -369,4 +375,15 @@ func setEventDays(event *ics.VEvent, start, end time.Time) {
 	event.SetAllDayStartAt(localtime.Wall(start))
 	// DTEND of an all-day event is the day after the last one.
 	event.SetAllDayEndAt(localtime.Wall(end).AddDate(0, 0, 1))
+}
+
+// setEventStatus tells calendar apps whether a booking still has to be
+// confirmed. Many of them show a tentative event in a lighter color.
+func setEventStatus(event *ics.VEvent, status string) {
+	switch status {
+	case "pending":
+		event.SetStatus(ics.ObjectStatusTentative)
+	case "confirmed":
+		event.SetStatus(ics.ObjectStatusConfirmed)
+	}
 }

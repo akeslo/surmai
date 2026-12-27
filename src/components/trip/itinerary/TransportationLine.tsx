@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 
 import { useCurrentUser } from '@src/auth/useCurrentUser.ts';
+import { BookingStatusBadge } from '@src/components/trip/BookingStatus.tsx';
 import { ItineraryRow, MapsLink, MetaLine } from '@src/components/trip/itinerary/ItineraryRow.tsx';
 import { FlightStatusLine } from '@src/components/trip/transportation/FlightStatusLine.tsx';
 import { typeIcons } from '@src/components/trip/transportation/typeIcons.ts';
@@ -38,6 +39,7 @@ export const TransportationLine = ({
       <>
         {leaves && (
           <ItineraryRow
+            badge={<BookingStatusBadge status={transportation.status} />}
             time={bookingTime(transportation, 'start', user)}
             icon={<IconCar size={15} stroke={1.6} />}
             title={t('pickup_rental_car', 'Pickup rental car from {{ origin }}', { origin: company })}
@@ -54,6 +56,7 @@ export const TransportationLine = ({
         )}
         {arrives && (
           <ItineraryRow
+            badge={<BookingStatusBadge status={transportation.status} />}
             time={bookingTime(transportation, 'end', user)}
             icon={<IconCar size={15} stroke={1.6} />}
             title={t('return_rental_car', 'Return rental car to {{ destination }}', { destination: company })}
@@ -70,6 +73,7 @@ export const TransportationLine = ({
     arrives && arrivalTime ? t('itinerary_arrives', 'arrives {{time}}', { time: arrivalTime }) : undefined;
   return (
     <ItineraryRow
+      badge={<BookingStatusBadge status={transportation.status} />}
       time={
         leaves
           ? bookingTime(transportation, 'start', user)

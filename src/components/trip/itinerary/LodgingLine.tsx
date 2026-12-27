@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 
 import { useCurrentUser } from '@src/auth/useCurrentUser.ts';
+import { BookingStatusBadge } from '@src/components/trip/BookingStatus.tsx';
 import { ItineraryRow, MapsLink, MetaLine } from '@src/components/trip/itinerary/ItineraryRow.tsx';
 import { typeIcons } from '@src/components/trip/lodging/typeIcons.ts';
 import { TravellerBadges } from '@src/components/trip/TravellerBadges.tsx';
@@ -42,6 +43,7 @@ export const LodgingLine = ({
       }
       icon={<TypeIcon size={15} stroke={1.6} />}
       tone="grape"
+      badge={checkIn && <BookingStatusBadge status={lodging.status} />}
       title={
         checkIn
           ? t('check_in_at', 'Check-In at {{ name }}', { name: lodging.name })

@@ -55,6 +55,7 @@ type Transportation struct {
 	ArrivalTimezone      string          `json:"arrivalTimezone,omitempty"`
 	TimezoneSource       map[string]any  `json:"timezoneSource,omitempty"`
 	Untimed              []string        `json:"untimed,omitempty"`
+	Status               string          `json:"status,omitempty"`
 	Attachments          []*UploadedFile `json:"attachments"`
 	AttachmentReferences []string        `json:"attachmentReferences"`
 	Metadata             map[string]any  `json:"metadata"`
@@ -75,6 +76,7 @@ type Lodging struct {
 	Timezone             string          `json:"timezone,omitempty"`
 	TimezoneSource       map[string]any  `json:"timezoneSource,omitempty"`
 	Untimed              []string        `json:"untimed,omitempty"`
+	Status               string          `json:"status,omitempty"`
 	Attachments          []*UploadedFile `json:"attachments"`
 	AttachmentReferences []string        `json:"attachmentReferences"`
 	Metadata             map[string]any  `json:"metadata"`
@@ -95,6 +97,7 @@ type Activity struct {
 	Timezone             string          `json:"timezone,omitempty"`
 	TimezoneSource       map[string]any  `json:"timezoneSource,omitempty"`
 	Untimed              []string        `json:"untimed,omitempty"`
+	Status               string          `json:"status,omitempty"`
 	Attachments          []*UploadedFile `json:"attachments"`
 	AttachmentReferences []string        `json:"attachmentReferences"`
 	Metadata             map[string]any  `json:"metadata"`

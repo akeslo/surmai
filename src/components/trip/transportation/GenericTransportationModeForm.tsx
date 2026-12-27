@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useCurrentUser } from '@src/auth/useCurrentUser.ts';
 import { PlaceSelect } from '@src/components/places/PlaceSelect.tsx';
 import { AttachmentsUploadField } from '@src/components/trip/attachments/AttachmentsUploadField.tsx';
+import { BookingStatusSelect } from '@src/components/trip/BookingStatus.tsx';
 import { BookingTimeField } from '@src/components/trip/BookingTimeField.tsx';
 import { TravellerMultiSelect } from '@src/components/trip/TravellerMultiSelect.tsx';
 import { CurrencyInput } from '@src/components/util/CurrencyInput.tsx';
@@ -21,6 +22,7 @@ import type { SaveEntityPayload } from '@src/lib/api';
 import type { BookingEnd } from '@src/lib/untimed.ts';
 import type {
   Attachment,
+  BookingState,
   Expense,
   Transportation,
   TransportationFormSchema,
@@ -52,6 +54,7 @@ export const GenericTransportationModeForm = ({
   const { user } = useCurrentUser();
   const [saving, setSaving] = useState<boolean>(false);
   const [untimed, setUntimed] = useState<BookingEnd[]>(transportation?.untimed || []);
+  const [status, setStatus] = useState<BookingState | ''>(transportation?.status || '');
 
   // Get expense from map if transportation has an expenseId
   const expense = transportation?.expenseId && expenseMap ? expenseMap.get(transportation.expenseId) : undefined;
@@ -110,6 +113,7 @@ export const GenericTransportationModeForm = ({
           departureTime: fakeAsUtcString(placeholderTime(values.departureTime, 'start', untimed)),
           arrivalTime: fakeAsUtcString(placeholderTime(values.arrivalTime, 'end', untimed)),
           untimed,
+          status,
           link: values.link,
           travellers: values.travellers || [],
           metadata: {
@@ -279,6 +283,9 @@ export const GenericTransportationModeForm = ({
             label={t('transportation_cost', 'Cost')}
             description={t('transportation_cost_desc', 'Charges for this transportation')}
           />
+        </Grid.Col>
+        <Grid.Col span={{ base: 12, md: 6 }}>
+          <BookingStatusSelect value={status} onChange={setStatus} />
         </Grid.Col>
         <Grid.Col span={12}>
           <TravellerMultiSelect

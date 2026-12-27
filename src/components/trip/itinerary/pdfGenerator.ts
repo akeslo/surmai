@@ -86,6 +86,9 @@ const travellerNames = (ids: string[] | undefined, tripTravellers: TravellerProf
 const cost = (value?: { value?: number; currency?: string }) =>
   value?.value ? `${t('cost', 'Cost')} ${formatCost(value)}` : '';
 
+/** How a booking stands, on the first of its rows; a confirmed one goes without saying. */
+const pending = (status?: string) => status === 'pending' && t('booking_pending', 'Pending');
+
 const sameDay = (date: string | undefined, day: Dayjs) => !!date && dayjs(date).startOf('day').isSame(day, 'day');
 
 /** The rows one entry makes on a day, worded as on the Itinerary tab. */
@@ -114,7 +117,7 @@ const rowsFor = (
           type,
           tone,
           title: t('pickup_rental_car', 'Pickup rental car from {{ origin }}', { origin: company }),
-          meta: [getName(transportation.origin), metadata.confirmationCode, cost(transportation.cost)],
+          meta: [pending(transportation.status), getName(transportation.origin), metadata.confirmationCode, cost(transportation.cost)],
           travellers,
           notes: metadata.notes,
         });
@@ -146,6 +149,7 @@ const rowsFor = (
           destination: getName(transportation.destination),
         }),
         meta: [
+          leaves && pending(transportation.status),
           leaves && arrives
             ? arrivalTime && t('itinerary_arrives', 'arrives {{time}}', { time: arrivalTime })
             : leaves
@@ -189,6 +193,7 @@ const rowsFor = (
             ? t('check_out_from', 'Check-Out from {{name }}', { name: lodging.name?.trim() })
             : t('stay_at', 'Stay at {{ name }}', { name: lodging.name?.trim() }),
         meta: [
+          checkIn && pending(lodging.status),
           lodging.address,
           checkIn && nights > 0 ? t('trip_nights', '{{count}} nights', { count: nights }) : '',
           !checkIn && !checkOut && nights > 0
@@ -216,7 +221,7 @@ const rowsFor = (
       tone: TONES.activity,
       title: activity.name,
       meta: [
-        activity.metadata?.isDraft ? t('activity_draft', 'Draft') : '',
+        activity.metadata?.isDraft ? t('activity_draft', 'Draft') : pending(activity.status),
         activity.address,
         endsToday && until ? t('itinerary_until', 'until {{time}}', { time: until }) : '',
         startsToday && activity.confirmationCode

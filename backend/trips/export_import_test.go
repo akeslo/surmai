@@ -742,3 +742,32 @@ func TestExportKeepsBookingsWithoutATime(t *testing.T) {
 		}
 	}
 }
+
+// Whether a booking is confirmed travels with the archive.
+func TestExportKeepsTheBookingStatus(t *testing.T) {
+	source := testutil.NewApp(t)
+	owner := testutil.CreateUser(t, source, "owner@example.com")
+	trip := testutil.CreateTrip(t, source, owner, nil)
+	for collection, fields := range map[string]map[string]any{
+		"transportations": {"type": "car", "origin": "Paris", "destination": "Nice", "departureTime": "2026-06-02 00:00:00.000Z", "arrivalTime": "2026-06-02 18:00:00.000Z"},
+		"lodgings":        {"type": "home", "name": "With family", "address": "1 Shore Road", "startDate": "2026-06-02 00:00:00.000Z", "endDate": "2026-06-04 11:00:00.000Z"},
+		"activities":      {"name": "Beach", "address": "1 Shore Road", "startDate": "2026-06-03 00:00:00.000Z"},
+	} {
+		fields["trip"], fields["status"] = trip.Id, "pending"
+		testutil.CreateRecord(t, source, collection, fields)
+	}
+	archive := exportArchive(t, source, trip, owner)
+
+	target := testutil.NewApp(t)
+	recipient := testutil.CreateUser(t, target, "recipient@example.com")
+	newTripId, err := tripzip.ImportZip(target, archive, recipient.Id)
+	if err != nil {
+		t.Fatalf("import failed: %v", err)
+	}
+	for _, collection := range []string{"transportations", "lodgings", "activities"} {
+		records := findByTrip(t, target, collection, newTripId)
+		if len(records) != 1 || !strings.Contains(records[0].GetString("status"), "pending") {
+			t.Errorf("%s: status did not survive the round trip", collection)
+		}
+	}
+}
