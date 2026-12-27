@@ -4,6 +4,7 @@ import (
 	"backend/access"
 	"backend/textmatch"
 	"backend/tripdates"
+	"backend/untimed"
 	"context"
 	"errors"
 	"fmt"
@@ -266,18 +267,20 @@ func checkListItem(_ context.Context, c *caller, in CheckListItemInput) (CheckLi
 // ---- add_activity
 
 type AddActivityInput struct {
-	TripId           string  `json:"tripId" jsonschema:"the trip id, from list_trips"`
-	Name             string  `json:"name,omitempty" jsonschema:"what the activity is. Required, unless ideaId is given"`
-	Start            string  `json:"start" jsonschema:"when it starts, as YYYY-MM-DDTHH:MM in the local time of the place, without a UTC offset"`
-	End              string  `json:"end,omitempty" jsonschema:"when it ends, in the same form. Leave out when it is not known"`
-	Address          string  `json:"address,omitempty" jsonschema:"where it is"`
-	Destination      string  `json:"destination,omitempty" jsonschema:"the trip destination it is in, by name, which gives it its time zone. Leave out when the trip has only one"`
-	Description      string  `json:"description,omitempty" jsonschema:"plain text"`
-	ConfirmationCode string  `json:"confirmationCode,omitempty"`
-	Link             string  `json:"link,omitempty" jsonschema:"a web address"`
-	Amount           float64 `json:"amount,omitempty" jsonschema:"what it costs, which is added to the trip's expenses. Leave out when it is not known"`
-	Currency         string  `json:"currency,omitempty" jsonschema:"the ISO 4217 currency code of amount, such as EUR"`
-	IdeaId           string  `json:"ideaId,omitempty" jsonschema:"the id of the entry of the trip's idea list this plans, from get_trip. Its name, link and notes are used where those are left out here"`
+	TripId           string   `json:"tripId" jsonschema:"the trip id, from list_trips"`
+	Name             string   `json:"name,omitempty" jsonschema:"what the activity is. Required, unless ideaId is given"`
+	Start            string   `json:"start" jsonschema:"when it starts, as YYYY-MM-DDTHH:MM in the local time of the place, without a UTC offset, or as YYYY-MM-DD when no time is known"`
+	End              string   `json:"end,omitempty" jsonschema:"when it ends, in the same form. Leave out when it is not known"`
+	Address          string   `json:"address,omitempty" jsonschema:"where it is"`
+	Destination      string   `json:"destination,omitempty" jsonschema:"the trip destination it is in, by name, which gives it its time zone. Leave out when the trip has only one"`
+	Description      string   `json:"description,omitempty" jsonschema:"plain text"`
+	ConfirmationCode string   `json:"confirmationCode,omitempty"`
+	Link             string   `json:"link,omitempty" jsonschema:"a web address"`
+	Amount           float64  `json:"amount,omitempty" jsonschema:"what it costs, which is added to the trip's expenses. Leave out when it is not known"`
+	Currency         string   `json:"currency,omitempty" jsonschema:"the ISO 4217 currency code of amount, such as EUR"`
+	Status           string   `json:"status,omitempty" jsonschema:"pending while it still has to be booked or confirmed, else confirmed. Leave out when nothing has to be booked"`
+	Travellers       []string `json:"travellers,omitempty" jsonschema:"who it is for, by name as get_trip gives them. Leave out for everyone"`
+	IdeaId           string   `json:"ideaId,omitempty" jsonschema:"the id of the entry of the trip's idea list this plans, from get_trip. Its name, link and notes are used where those are left out here"`
 }
 
 type AddActivityOutput struct {
@@ -290,7 +293,15 @@ func planActivity(_ context.Context, c *caller, in AddActivityInput) (AddActivit
 	if err != nil {
 		return AddActivityOutput{}, err
 	}
-	start, end, err := activityTimes(in, trip, zone(c.user))
+	start, end, ends, err := activityTimes(in, trip, zone(c.user))
+	if err != nil {
+		return AddActivityOutput{}, err
+	}
+	status, err := bookingStatus(in.Status)
+	if err != nil {
+		return AddActivityOutput{}, err
+	}
+	travellers, err := c.travellerIds(trip, in.Travellers)
 	if err != nil {
 		return AddActivityOutput{}, err
 	}
@@ -369,6 +380,9 @@ func planActivity(_ context.Context, c *caller, in AddActivityInput) (AddActivit
 		activity.Set("address", strings.TrimSpace(in.Address))
 		activity.Set("confirmationCode", strings.TrimSpace(in.ConfirmationCode))
 		activity.Set("link", link)
+		activity.Set("status", status)
+		activity.Set("travellers", travellers)
+		activity.Set(untimed.Field, ends)
 		activity.Set("startDate", start)
 		if !end.IsZero() {
 			activity.Set("endDate", end)
@@ -396,27 +410,34 @@ func planActivity(_ context.Context, c *caller, in AddActivityInput) (AddActivit
 
 // activityTimes reads the times of an activity and keeps them to the trip's
 // days, as the web app's form does. That also catches a wrong year.
-func activityTimes(in AddActivityInput, trip *core.Record, loc *time.Location) (start, end time.Time, err error) {
-	if start, err = parseLocal("start", in.Start); err != nil {
-		return start, end, err
+func activityTimes(in AddActivityInput, trip *core.Record, loc *time.Location) (start, end time.Time, ends []string, err error) {
+	dayOnly := false
+	if start, dayOnly, err = parseBookingTime("start", in.Start, untimed.Start); err != nil {
+		return start, end, nil, err
+	}
+	if dayOnly {
+		ends = append(ends, untimed.Start)
 	}
 	if in.End != "" {
-		if end, err = parseLocal("end", in.End); err != nil {
-			return start, end, err
+		if end, dayOnly, err = parseBookingTime("end", in.End, untimed.End); err != nil {
+			return start, end, nil, err
+		}
+		if dayOnly {
+			ends = append(ends, untimed.End)
 		}
 		if end.Before(start) {
-			return start, end, errors.New("end must not be before start")
+			return start, end, nil, errors.New("end must not be before start")
 		}
 	}
 	first, last, ok := tripdates.Days(trip, loc)
 	if !ok || first.IsZero() || last.IsZero() {
-		return start, end, nil
+		return start, end, ends, nil
 	}
 	afterTrip := tripdates.Day(last).AddDate(0, 0, 1)
 	if start.Before(tripdates.Day(first)) || !start.Before(afterTrip) || !end.Before(afterTrip) {
-		return start, end, fmt.Errorf("the activity must be within the trip, which is from %s to %s", dayString(first), dayString(last))
+		return start, end, nil, fmt.Errorf("the activity must be within the trip, which is from %s to %s", dayString(first), dayString(last))
 	}
-	return start, end, nil
+	return start, end, ends, nil
 }
 
 // parseLocal reads a local time in the form the tools give them in, which is

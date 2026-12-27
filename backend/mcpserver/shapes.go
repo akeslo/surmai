@@ -210,6 +210,11 @@ func details(record *core.Record) map[string]any {
 			}
 		case float64, bool:
 			kept[key] = v
+		case map[string]any:
+			// an airline from the list
+			if name, _ := v["name"].(string); key == "provider" && name != "" {
+				kept[key] = name
+			}
 		}
 	}
 	if len(kept) == 0 {
