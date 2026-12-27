@@ -1,7 +1,7 @@
 import { Anchor, Box, Button, Card, Group, LoadingOverlay, Select, Stack, Text, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconCalendar, IconMap2, IconMapPinOff } from '@tabler/icons-react';
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MapContainer } from 'react-leaflet';
 import { Link } from 'react-router-dom';
@@ -14,6 +14,7 @@ import { DayPlanCard } from '@src/components/trip/map/DayPlanCard.tsx';
 import { DayPlanLayer } from '@src/components/trip/map/DayPlanLayer.tsx';
 import { FindOnMap } from '@src/components/trip/map/FindOnMap.tsx';
 import { LiveFlights } from '@src/components/trip/map/LiveFlights.tsx';
+import { OfflineMapCard } from '@src/components/trip/map/OfflineMapCard.tsx';
 import { FitToPoints, TripEntryLayers } from '@src/components/trip/map/TripEntryLayers.tsx';
 import classes from '@src/components/trip/map/TripMap.module.css';
 import { boundsOf, destinationPositions, entryLink } from '@src/components/trip/map/tripMapData.ts';
@@ -21,9 +22,13 @@ import { kindLabel, missingLabel } from '@src/components/trip/map/tripMapLabels.
 import { ENTRY_COLORS, iconForEntry } from '@src/components/trip/map/tripMarkerIcons.ts';
 import { useDayPlan } from '@src/components/trip/map/useDayPlan.ts';
 import { useTripMapData } from '@src/components/trip/map/useTripMapData.ts';
+import { useSavedMap } from '@src/lib/offline/savedMap.ts';
 
 import type { UnplacedEntry } from '@src/components/trip/map/tripMapData.ts';
 import type { Trip } from '@src/types/trips.ts';
+
+// Draws streets itself, which takes code that nobody needs while the tile server is there
+const SavedMapLayer = lazy(() => import('@src/components/maps/SavedMapLayer.tsx'));
 
 export const TripMap = ({ trip }: { trip: Trip }) => {
   const { t } = useTranslation();
@@ -31,6 +36,8 @@ export const TripMap = ({ trip }: { trip: Trip }) => {
 
   const { mapData, entries, loading } = useTripMapData(tripId);
   const plan = useDayPlan(trip, entries);
+  const savedMap = useSavedMap(tripId);
+  const [showSaved, setShowSaved] = useState(false);
   const { placesExplorerEnabled, placeSearchEnabled, offline } = useSurmaiContext();
   const canExplore = placesExplorerEnabled && trip.canUpdate && !offline;
   const [explorerOpened, { open: openExplorer, close: closeExplorer }] = useDisclosure(false);
@@ -100,7 +107,13 @@ export const TripMap = ({ trip }: { trip: Trip }) => {
             scrollWheelZoom={true}
             style={{ height: '100%', width: '100%' }}
           >
-            <SurmaiTileLayer />
+            {savedMap && (offline || showSaved) ? (
+              <Suspense fallback={null}>
+                <SavedMapLayer map={savedMap} tripId={tripId} />
+              </Suspense>
+            ) : (
+              <SurmaiTileLayer />
+            )}
             <FitToPoints points={points} />
 
             {plan.chosen ? (
@@ -114,6 +127,7 @@ export const TripMap = ({ trip }: { trip: Trip }) => {
       </Card>
 
       <DayPlanCard plan={plan} />
+      <OfflineMapCard trip={trip} shown={showSaved} onShow={setShowSaved} />
 
       {!loading && toFind.length > 0 && (
         <Card withBorder data-testid="trip-map-unplaced">

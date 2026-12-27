@@ -110,6 +110,7 @@ export const updateServerCopy = async (tripId: string, update: (saved: SavedTrip
 };
 
 export const removeSavedTrip = async (tripId: string) => {
+  await storeDelete(`${userId()}/map/${tripId}`);
   const previous = await getServerCopy(tripId);
   if (!previous) return;
   await storeDelete(tripKey(tripId));

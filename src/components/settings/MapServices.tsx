@@ -37,6 +37,21 @@ export const MapServices = () => {
         urlLabel={t('day_routes_url', 'OSRM route address')}
         urlDescription={t('day_routes_url_desc', '{mode} is replaced by car, foot or bike')}
       />
+      <MapServiceCard
+        settingKey="offline_maps"
+        defaultUrl="https://build.protomaps.com/{latest}.pmtiles"
+        title={t('offline_maps_enable', 'Enable maps without a connection')}
+        description={t(
+          'offline_maps_desc',
+          'Lets users keep a map of a trip’s area on their device, of at most 60 MB for each trip. This server keeps a copy, which is left out of backups.'
+        )}
+        privacy={t(
+          'offline_maps_privacy',
+          'When a user asks for a map, this server loads the area around the places of that trip from the map archive, without names or dates. The default is the daily build of Protomaps, made from OpenStreetMap. An archive of your own keeps this on your network.'
+        )}
+        urlLabel={t('offline_maps_url', 'PMTiles archive')}
+        urlDescription={t('offline_maps_url_desc', '{latest} is replaced by the day of the newest daily build')}
+      />
     </>
   );
 };
