@@ -30,5 +30,10 @@ export const useTripMapData = (tripId: string, enabled = true) => {
     [transportations, lodgings, activities]
   );
 
-  return { mapData, loading: transportationsPending || lodgingsPending || activitiesPending };
+  const entries = useMemo(
+    () => ({ transportations, lodgings, activities }),
+    [transportations, lodgings, activities]
+  );
+
+  return { mapData, entries, loading: transportationsPending || lodgingsPending || activitiesPending };
 };

@@ -70,6 +70,10 @@
   place-items: center;
 }
 
+.daySelect {
+  width: rem(190px);
+}
+
 .find {
   margin-inline-start: auto;
 }

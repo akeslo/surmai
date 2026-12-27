@@ -103,6 +103,9 @@ func (surmai *SurmaiApp) RegisterRoutes(app core.App) {
 			Bind(middleware.RequireTripReadAccess()).Unbind(middleware.RequireTripAccessId)
 		tripRoutes.POST("/explore-places", R.ExplorePlaces)
 		tripRoutes.POST("/place-search", R.SearchPlaces)
+		// It changes nothing, so reading the trip is enough
+		tripRoutes.POST("/day-route", R.FindDayRoute).
+			Bind(middleware.RequireTripReadAccess()).Unbind(middleware.RequireTripAccessId)
 
 		// MCP server, for connecting an AI assistant to the user's trips. It
 		// authenticates with personal access tokens rather than sessions, and

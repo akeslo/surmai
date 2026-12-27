@@ -32,6 +32,8 @@ export type SiteSettings = {
   placesExplorerEnabled?: boolean;
   /** Places can be looked up by name or address */
   placeSearchEnabled?: boolean;
+  /** The way between the stops of a day can be asked for */
+  dayRoutesEnabled?: boolean;
   /** Notifications can be turned on for phones and computers */
   pushNotificationsEnabled?: boolean;
 };

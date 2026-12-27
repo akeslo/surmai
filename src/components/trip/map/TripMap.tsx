@@ -1,6 +1,6 @@
-import { Anchor, Box, Button, Card, Group, LoadingOverlay, Stack, Text, Title } from '@mantine/core';
+import { Anchor, Box, Button, Card, Group, LoadingOverlay, Select, Stack, Text, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconMap2, IconMapPinOff } from '@tabler/icons-react';
+import { IconCalendar, IconMap2, IconMapPinOff } from '@tabler/icons-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MapContainer } from 'react-leaflet';
@@ -10,6 +10,8 @@ import 'leaflet/dist/leaflet.css';
 import { useSurmaiContext } from '@src/app/useSurmaiContext.ts';
 import { SurmaiTileLayer } from '@src/components/maps/SurmaiTileLayer.tsx';
 import { ActivityExplorerModal } from '@src/components/trip/activities/ActivityExplorerModal.tsx';
+import { DayPlanCard } from '@src/components/trip/map/DayPlanCard.tsx';
+import { DayPlanLayer } from '@src/components/trip/map/DayPlanLayer.tsx';
 import { FindOnMap } from '@src/components/trip/map/FindOnMap.tsx';
 import { LiveFlights } from '@src/components/trip/map/LiveFlights.tsx';
 import { FitToPoints, TripEntryLayers } from '@src/components/trip/map/TripEntryLayers.tsx';
@@ -17,6 +19,7 @@ import classes from '@src/components/trip/map/TripMap.module.css';
 import { boundsOf, destinationPositions, entryLink } from '@src/components/trip/map/tripMapData.ts';
 import { kindLabel, missingLabel } from '@src/components/trip/map/tripMapLabels.ts';
 import { ENTRY_COLORS, iconForEntry } from '@src/components/trip/map/tripMarkerIcons.ts';
+import { useDayPlan } from '@src/components/trip/map/useDayPlan.ts';
 import { useTripMapData } from '@src/components/trip/map/useTripMapData.ts';
 
 import type { UnplacedEntry } from '@src/components/trip/map/tripMapData.ts';
@@ -26,15 +29,18 @@ export const TripMap = ({ trip }: { trip: Trip }) => {
   const { t } = useTranslation();
   const tripId = trip.id;
 
-  const { mapData, loading } = useTripMapData(tripId);
+  const { mapData, entries, loading } = useTripMapData(tripId);
+  const plan = useDayPlan(trip, entries);
   const { placesExplorerEnabled, placeSearchEnabled, offline } = useSurmaiContext();
   const canExplore = placesExplorerEnabled && trip.canUpdate && !offline;
   const [explorerOpened, { open: openExplorer, close: closeExplorer }] = useDisclosure(false);
 
   const points = useMemo(() => {
+    const dayPoints = plan.chosen?.parts.flat().map((stop) => stop.position) || [];
+    if (dayPoints.length > 0) return dayPoints;
     const entryPoints = mapData.markers.map((marker) => marker.position);
     return entryPoints.length > 0 ? entryPoints : destinationPositions(trip.destinations);
-  }, [mapData, trip.destinations]);
+  }, [mapData, plan.chosen, trip.destinations]);
 
   const initialBounds = boundsOf(points);
 
@@ -66,7 +72,19 @@ export const TripMap = ({ trip }: { trip: Trip }) => {
         <ActivityExplorerModal trip={trip} opened={explorerOpened} onClose={closeExplorer} onSuccess={() => {}} />
       )}
       <div className={classes.bar}>
-        <div className={classes.legend}>{legend}</div>
+        {!plan.chosen && <div className={classes.legend}>{legend}</div>}
+        {plan.days.length > 0 && (
+          <Select
+            className={classes.daySelect}
+            aria-label={t('trip_map_day', 'Day to show')}
+            placeholder={t('trip_map_whole_trip', 'Whole trip')}
+            data={plan.days.map(({ key, day }) => ({ value: key, label: day.format('ddd, MMM D') }))}
+            value={plan.chosen?.key || null}
+            onChange={plan.choose}
+            leftSection={<IconCalendar size={16} />}
+            clearable
+          />
+        )}
         {canExplore && (
           <Button variant="light" leftSection={<IconMap2 size={16} />} onClick={openExplorer}>
             {t('activity_explore', 'Explore things to do')}
@@ -85,11 +103,17 @@ export const TripMap = ({ trip }: { trip: Trip }) => {
             <SurmaiTileLayer />
             <FitToPoints points={points} />
 
-            <TripEntryLayers tripId={tripId} data={mapData} showLinks />
+            {plan.chosen ? (
+              <DayPlanLayer plan={plan} />
+            ) : (
+              <TripEntryLayers tripId={tripId} data={mapData} showLinks />
+            )}
             <LiveFlights tripId={tripId} />
           </MapContainer>
         </Box>
       </Card>
+
+      <DayPlanCard plan={plan} />
 
       {!loading && toFind.length > 0 && (
         <Card withBorder data-testid="trip-map-unplaced">

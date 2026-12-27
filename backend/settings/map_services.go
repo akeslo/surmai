@@ -10,6 +10,10 @@ const (
 	PlaceSearchKey = "place_search"
 	// DefaultPlaceSearchURL is suggested to administrators, not used until they turn the search on.
 	DefaultPlaceSearchURL = "https://nominatim.openstreetmap.org/search"
+
+	DayRoutesKey = "day_routes"
+	// DefaultDayRoutesURL is suggested in the same way. {mode} becomes car, foot or bike.
+	DefaultDayRoutesURL = "https://routing.openstreetmap.de/routed-{mode}/route/v1/driving"
 )
 
 // MapService is a service on another server that maps make use of. Each is off
@@ -34,4 +38,9 @@ func fetchMapService(app core.App, key, defaultURL string) MapService {
 // FetchPlaceSearch returns the Nominatim server that places are looked up on.
 func FetchPlaceSearch(app core.App) MapService {
 	return fetchMapService(app, PlaceSearchKey, DefaultPlaceSearchURL)
+}
+
+// FetchDayRoutes returns the OSRM server that the way between stops comes from.
+func FetchDayRoutes(app core.App) MapService {
+	return fetchMapService(app, DayRoutesKey, DefaultDayRoutesURL)
 }
