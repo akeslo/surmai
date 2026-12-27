@@ -10,13 +10,13 @@ import (
 
 const readToolNames = "check_trip,get_itinerary,get_trip,list_expenses,list_trips,search_trips"
 
-const writeToolNames = "add_activity,add_expense,add_list_items,add_lodging,add_transportation,add_trip_note,check_list_item,check_trip,delete_entry," +
+const writeToolNames = "add_activity,add_expense,add_list_items,add_lodging,add_transportation,add_trip_note,check_list_item,check_trip,delete_entry,find_place," +
 	"get_itinerary,get_trip,list_expenses,list_trips,replace_trip_notes,save_day_note,search_trips,update_activity,update_expense,update_list_item,update_lodging,update_transportation"
 
 // changeTools enter bookings, and change or delete what is on a trip.
 var changeTools = []string{
 	"add_transportation", "update_transportation", "add_lodging", "update_lodging", "update_activity", "update_list_item",
-	"save_day_note", "replace_trip_notes", "update_expense", "delete_entry",
+	"save_day_note", "replace_trip_notes", "update_expense", "delete_entry", "find_place",
 }
 
 // tripTools are the tools that take a trip id, with the arguments to call them with.
@@ -41,6 +41,7 @@ var tripTools = map[string]map[string]any{
 	"save_day_note":         {"date": "2096-06-02", "text": "Sneaky"},
 	"replace_trip_notes":    {"text": "Sneaky", "current": "Book the *Louvre* early"},
 	"update_expense":        {"id": expenseId, "name": "Sneaky"},
+	"find_place":            {"query": "Eiffel Tower"},
 	"delete_entry":          {"kind": "activity", "id": activityId, "name": "Louvre"},
 }
 

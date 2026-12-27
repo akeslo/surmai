@@ -137,6 +137,7 @@ With **Allow assistants to make changes** on, there are also:
 | `add_list_items`                                                                                   | Adds entries to a trip's to-do, packing or idea list. Entries already on the list are left out.                                                                      |
 | `check_list_item`                                                                                  | Ticks or unticks a to-do or something to pack. If you are only a traveller on the trip, that works for your own entries, as in the app.                              |
 | `add_activity`                                                                                     | Adds an activity on a day of the trip, with its cost as an expense if there is one. It can also plan an entry of the idea list.                                      |
+| `find_place` | Looks a place or an address up in OpenStreetMap for its address and exact position. Only when an administrator turned the place search on, under **Maps** in the site settings. |
 | `add_transportation`                                                                               | Enters a flight, train, bus, car, boat or bike journey, a rental car or a parked car.                                                                                |
 | `add_lodging`                                                                                      | Enters a stay.                                                                                                                                                       |
 | `save_day_note`                                                                                    | Writes a note about one day of the trip, or changes one.                                                                                                             |
@@ -148,6 +149,10 @@ None of them can delete a trip, invite anyone, change who can see a trip or touc
 
 A booking whose time is not known has only its day: give `2026-06-02` instead of `2026-06-02T15:00`. Its status is
 `pending` or `confirmed`.
+
+An activity of the `type` `restaurant` is a table or a meal, for `partySize` people; its cost goes under food. Bookings
+at a place take the `latitude` and `longitude` that `find_place` gives, which puts them on the map exactly. Entries of
+the to-do list can have a `priority`, and those of the to-do and packing lists a `category`.
 
 ### Entering a confirmation
 

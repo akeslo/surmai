@@ -61,6 +61,7 @@ type Transportation struct {
 	Cost                *Money         `json:"cost,omitempty"`
 	Link                string         `json:"link,omitempty"`
 	Details             map[string]any `json:"details,omitempty" jsonschema:"extra fields such as provider, flightNumber, reservation, seats or notes"`
+	Position            *At            `json:"position,omitempty" jsonschema:"exactly where it is, when somebody looked it up"`
 }
 
 // Lodging is a stay at a hotel, rental or other place.
@@ -77,6 +78,7 @@ type Lodging struct {
 	Cost             *Money         `json:"cost,omitempty"`
 	Link             string         `json:"link,omitempty"`
 	Details          map[string]any `json:"details,omitempty"`
+	Position         *At            `json:"position,omitempty" jsonschema:"exactly where it is, when somebody looked it up"`
 }
 
 // Activity is a planned activity.
@@ -94,6 +96,7 @@ type Activity struct {
 	Cost             *Money         `json:"cost,omitempty"`
 	Link             string         `json:"link,omitempty"`
 	Details          map[string]any `json:"details,omitempty"`
+	Position         *At            `json:"position,omitempty" jsonschema:"exactly where it is, when somebody looked it up"`
 }
 
 // Expense is one expense of a trip.
@@ -258,6 +261,7 @@ func toTransportation(r *core.Record, index map[string]*core.Record) Transportat
 		Cost:                linkedCost(r, index),
 		Link:                r.GetString("link"),
 		Details:             details(r),
+		Position:            positionOf(r),
 	}
 }
 
@@ -275,6 +279,7 @@ func toLodging(r *core.Record, index map[string]*core.Record) Lodging {
 		Cost:             linkedCost(r, index),
 		Link:             r.GetString("link"),
 		Details:          details(r),
+		Position:         positionOf(r),
 	}
 }
 
@@ -293,6 +298,7 @@ func toActivity(r *core.Record, index map[string]*core.Record) Activity {
 		Cost:             linkedCost(r, index),
 		Link:             r.GetString("link"),
 		Details:          details(r),
+		Position:         positionOf(r),
 	}
 }
 

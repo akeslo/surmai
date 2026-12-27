@@ -1,7 +1,6 @@
 package routes
 
 import (
-	"backend/cache"
 	"backend/pace"
 	"backend/placesearch"
 	"backend/settings"
@@ -9,14 +8,9 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
-
-// PlaceSearchesPerMinute is how many searches one user can make in a minute.
-// The public server allows one a second for everybody together.
-const PlaceSearchesPerMinute = 20
 
 // SearchPlaces finds a place by name or address, near one of the trip's
 // destinations. Only what was typed and roughly where that is are sent on.
@@ -43,7 +37,7 @@ func SearchPlaces(e *core.RequestEvent) error {
 			near = &placesearch.Point{Latitude: lat, Longitude: lon}
 		}
 	}
-	if e.Auth != nil && cache.Count("place-searches-"+e.Auth.Id, time.Minute) > PlaceSearchesPerMinute {
+	if e.Auth != nil && !placesearch.Allowed(e.Auth.Id) {
 		return e.TooManyRequestsError("Too many searches. Try again in a minute.", nil)
 	}
 

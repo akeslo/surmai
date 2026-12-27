@@ -37,6 +37,16 @@ var (
 	ErrNoQuery = fmt.Errorf("a search needs between 2 and %d characters", maxQuery)
 )
 
+// SearchesPerMinute is how many searches one user can make in a minute, in the
+// app and through an assistant. The public server allows one a second for
+// everybody together.
+const SearchesPerMinute = 20
+
+// Allowed counts a search of a user, and says whether it is not one too many.
+func Allowed(userId string) bool {
+	return cache.Count("place-searches-"+userId, time.Minute) <= SearchesPerMinute
+}
+
 // Place is one result.
 type Place struct {
 	Id        string  `json:"id" jsonschema:"the OpenStreetMap element, such as node/123"`
