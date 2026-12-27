@@ -1,4 +1,4 @@
-import { IconActivity, IconBed, IconCar, IconParking } from '@tabler/icons-react';
+import { IconActivity, IconBed, IconCar, IconParking, IconToolsKitchen2 } from '@tabler/icons-react';
 
 import { buildMarkerIcon } from '@src/components/maps/markerIcons.ts';
 import { typeIcons as lodgingIcons } from '@src/components/trip/lodging/typeIcons.ts';
@@ -25,7 +25,7 @@ export const iconForEntry = (entry: Pick<TripMapEntry, 'entryType' | 'kind'>): I
   if (entry.entryType === 'lodging') {
     return lodgingIcons[entry.kind as keyof typeof lodgingIcons] || IconBed;
   }
-  return IconActivity;
+  return entry.kind === 'restaurant' ? IconToolsKitchen2 : IconActivity;
 };
 
 export const markerIconFor = (entry: Pick<TripMapEntry, 'entryType' | 'kind' | 'name'> & { role: TripMapRole }) =>

@@ -103,6 +103,7 @@ func importActivities(app core.App, mapping map[string]string, expenseMapping ma
 	if tripData.Activities != nil {
 		for _, a := range tripData.Activities {
 			record := core.NewRecord(collection)
+			record.Set("type", a.Type)
 			record.Set("name", a.Name)
 			record.Set("description", a.Description)
 			record.Set("address", a.Address)

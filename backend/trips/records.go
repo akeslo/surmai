@@ -52,6 +52,7 @@ func Activities(app core.App, trip *core.Record) []*bt.Activity {
 	for _, r := range records {
 		item := bt.Activity{
 			Id:                   r.Id,
+			Type:                 r.GetString("type"),
 			Name:                 r.GetString("name"),
 			Description:          r.GetString("description"),
 			Address:              r.GetString("address"),

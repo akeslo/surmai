@@ -1,5 +1,5 @@
 import { Badge } from '@mantine/core';
-import { IconTicket } from '@tabler/icons-react';
+import { IconTicket, IconToolsKitchen2 } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 
@@ -27,10 +27,13 @@ export const ActivityLine = ({
   const until = bookingTime(activity, 'end', user);
   const endsToday = activity.endDate ? dayjs(activity.endDate).startOf('day').isSame(day) : false;
 
+  const Icon = activity.type === 'restaurant' ? IconToolsKitchen2 : IconTicket;
+  const partySize = activity.metadata?.partySize;
+
   return (
     <ItineraryRow
       time={startsToday ? bookingTime(activity, 'start', user) : undefined}
-      icon={<IconTicket size={15} stroke={1.6} />}
+      icon={<Icon size={15} stroke={1.6} />}
       tone="teal"
       title={activity.name}
       badge={
@@ -46,6 +49,10 @@ export const ActivityLine = ({
         <MetaLine
           parts={[
             activity.address && <MapsLink address={activity.address} />,
+            partySize && t('restaurant_table_for', 'table for {{people}}', { people: partySize }),
+            startsToday &&
+              activity.confirmationCode &&
+              `${t('lodging_confirmation_code', 'Confirmation Code')} ${activity.confirmationCode}`,
             endsToday && until && t('itinerary_until', 'until {{time}}', { time: until }),
           ]}
         />

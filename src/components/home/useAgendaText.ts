@@ -70,7 +70,7 @@ export const useAgendaText = () => {
     }
 
     return {
-      kind: t('activity', 'Activity'),
+      kind: activity?.type === 'restaurant' ? t('restaurant_label', 'Restaurant') : t('activity', 'Activity'),
       title: activity?.name || '',
       subtitle: activity?.address,
     };

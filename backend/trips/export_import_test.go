@@ -144,6 +144,7 @@ func seedFullTrip(t testing.TB, app core.App, owner *core.Record) *core.Record {
 	})
 
 	louvre := testutil.CreateRecord(t, app, "activities", map[string]any{
+		"type":        "restaurant",
 		"name":        "Louvre",
 		"description": "Guided tour",
 		"address":     "Rue de Rivoli",
@@ -329,6 +330,9 @@ func TestExportImportRoundTrip(t *testing.T) {
 			t.Errorf("packing entry = %+v", packing)
 		}
 		activity := findByTrip(t, app, "activities", newTripId)[0]
+		if activity.GetString("type") != "restaurant" {
+			t.Errorf("the activity's type did not survive: %q", activity.GetString("type"))
+		}
 		if idea.Link != "https://louvre.example" || idea.Notes != "Go early" || idea.Activity != activity.Id {
 			t.Errorf("idea = %+v, want it to name the imported activity %s", idea, activity.Id)
 		}

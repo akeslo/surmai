@@ -121,4 +121,49 @@ describe('GenericActivityForm', () => {
     await waitFor(() => expect(api.saveActivity).toHaveBeenCalledTimes(1));
     expect(payload().existingExpenseId).toBe('');
   });
+
+  it('saves a restaurant with its table and no end', async () => {
+    renderForm(
+      <GenericActivityForm
+        trip={trip}
+        activity={
+          {
+            ...museum,
+            type: 'restaurant',
+            name: 'The Corner Table',
+            confirmationCode: 'TABLE1',
+            metadata: { partySize: 4, place: { id: 'pl-1', name: 'Paris' } },
+            expenseId: 'exp-7',
+          } as unknown as Activity
+        }
+        onSuccess={vi.fn()}
+        onCancel={vi.fn()}
+        expenseMap={new Map([['exp-7', { id: 'exp-7', cost: { value: 90, currency: 'EUR' } } as unknown as Expense]])}
+      />
+    );
+
+    expect(screen.queryByTestId('activity-end-date')).not.toBeInTheDocument();
+    const people = screen.getByRole('textbox', { name: 'Table for' });
+    await userEvent.clear(people);
+    await userEvent.type(people, '6');
+    await save();
+
+    await waitFor(() => expect(api.saveActivity).toHaveBeenCalledTimes(1));
+    expect(payload().entityData).toMatchObject({
+      type: 'restaurant',
+      confirmationCode: 'TABLE1',
+      startDate: '2026-07-05T10:00:00Z',
+      metadata: { partySize: 6, place: { id: 'pl-1', name: 'Paris' } },
+    });
+    expect(payload().entityData).not.toHaveProperty('endDate');
+    expect(payload().expense).toMatchObject({ name: 'Restaurant: The Corner Table', category: 'food' });
+  });
+
+  it('does not make a restaurant of another activity', async () => {
+    renderForm(<GenericActivityForm trip={trip} activity={museum} onSuccess={vi.fn()} onCancel={vi.fn()} />);
+    await save();
+    await waitFor(() => expect(api.saveActivity).toHaveBeenCalledTimes(1));
+    expect(payload().entityData).not.toHaveProperty('type');
+    expect(payload().entityData).not.toHaveProperty('confirmationCode');
+  });
 });

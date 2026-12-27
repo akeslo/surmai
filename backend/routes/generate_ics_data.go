@@ -95,6 +95,12 @@ func createActivityEvent(cal *ics.Calendar, activity *bt.Activity, trip *bt.Trip
 	activityEvent.SetSummary(activity.Name)
 	setEventStatus(activityEvent, activity.Status)
 	description := activity.Description
+	if people, ok := activity.Metadata["partySize"].(float64); ok && people > 0 {
+		description = strings.TrimSpace(fmt.Sprintf("Table for %.0f\n%s", people, description))
+	}
+	if activity.Type == "restaurant" && activity.ConfirmationCode != "" {
+		description = strings.TrimSpace(description + "\nConfirmation: " + activity.ConfirmationCode)
+	}
 	if names := getTravellerNames(e.App, activity.Travellers); len(names) > 0 {
 		if description != "" {
 			description += "\n"

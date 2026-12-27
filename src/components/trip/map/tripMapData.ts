@@ -200,7 +200,7 @@ export const buildTripMapData = ({
       {
         id: activity.id,
         entryType: 'activity',
-        kind: 'activity',
+        kind: activity.type || 'activity',
         name: activity.name,
         startTime: activity.startDate,
         endTime: activity.endDate,
