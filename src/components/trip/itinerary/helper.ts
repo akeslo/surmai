@@ -136,7 +136,9 @@ export const itineraryDays = (
   trip: Pick<Trip, 'startDate' | 'endDate'>,
   transportations: DayIndex<Transportation>,
   lodgings: DayIndex<Lodging>,
-  activities: DayIndex<Activity>
+  activities: DayIndex<Activity>,
+  /** Other days to list, such as those with notes */
+  extraDays: Dayjs[] = []
 ): ItineraryDay[] => {
   const tripStart = dayjs(trip.startDate).startOf('day');
   const tripEnd = dayjs(trip.endDate).startOf('day');
@@ -147,6 +149,7 @@ export const itineraryDays = (
   [transportations, lodgings, activities]
     .flatMap((index) => Object.values(index).flat())
     .flatMap(endDays)
+    .concat(extraDays.map((day) => day.startOf('day')))
     .forEach((day) => shownDays.set(day.toISOString(), day));
 
   const list: ItineraryDay[] = [];

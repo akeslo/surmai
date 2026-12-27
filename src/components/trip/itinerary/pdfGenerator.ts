@@ -10,6 +10,7 @@ import {
   buildTransportationIndex,
   itineraryDays,
 } from '@src/components/trip/itinerary/helper.ts';
+import { dayNotesByDay, dayNoteText, daysWithNotes } from '@src/lib/dayNotes.ts';
 import { dayString } from '@src/lib/localTime.ts';
 import { countNights, formatTime } from '@src/lib/time.ts';
 import { formatTripDates, tripDays } from '@src/lib/tripPhase.ts';
@@ -270,12 +271,25 @@ const dayTable = (
   trip: Trip,
   { day, lines }: ItineraryDay,
   user: User | undefined,
-  tripTravellers: TravellerProfile[]
+  tripTravellers: TravellerProfile[],
+  dayNotes: TripListItem[] = []
 ) => {
   const tripStart = dayjs(trip.startDate).startOf('day');
   const tripEnd = dayjs(trip.endDate).startOf('day');
   const inTrip = !day.isBefore(tripStart) && !day.isAfter(tripEnd);
   const rows = lines.flatMap((line) => rowsFor(line, day, user, tripTravellers));
+  const noteRows: TableCell[][] = dayNotes.map((note) => [
+    '',
+    {
+      text: t('day_note', 'Note').toUpperCase(),
+      color: MUTED,
+      fontSize: 7,
+      bold: true,
+      characterSpacing: 0.4,
+      margin: [0, 1.5, 0, 0],
+    },
+    { text: dayNoteText(note), color: INK, fontSize: 9.5, italics: true },
+  ]);
   const aside = [
     inTrip ? t('trip_day_n', 'Day {{day}}', { day: day.diff(tripStart, 'day') + 1 }) : '',
     rows.length === 0 ? t('itinerary_nothing_planned', 'Nothing planned') : '',
@@ -299,9 +313,9 @@ const dayTable = (
     table: {
       widths: [46, 64, '*'],
       headerRows: 1,
-      keepWithHeaderRows: rows.length ? 1 : 0,
+      keepWithHeaderRows: rows.length || noteRows.length ? 1 : 0,
       dontBreakRows: true,
-      body: [heading, ...rows.map(rowCells)],
+      body: [heading, ...noteRows, ...rows.map(rowCells)],
     },
     layout: {
       hLineWidth: (i: number, node: { table: { body: unknown[] } }) =>
@@ -601,12 +615,19 @@ const lists = (items: TripListItem[], activities: Activity[], tripTravellers: Tr
   ];
 };
 
-const daysOf = (trip: Trip, transportations: Transportation[], lodgings: Lodging[], activities: Activity[]) =>
+const daysOf = (
+  trip: Trip,
+  transportations: Transportation[],
+  lodgings: Lodging[],
+  activities: Activity[],
+  extraDays: Dayjs[]
+) =>
   itineraryDays(
     trip,
     buildTransportationIndex(transportations),
     buildLodgingIndex(lodgings),
-    buildActivitiesIndex(activities)
+    buildActivitiesIndex(activities),
+    extraDays
   );
 
 /** Every day of the trip on as few pages as it takes, the lists and notes at the end. */
@@ -621,9 +642,12 @@ export const downloadItinerary = (
 ) => {
   dayjs.locale(i18n.language);
   const kind = t('itinerary', 'Itinerary');
+  const notesOn = dayNotesByDay(listItems);
   const content: Content[] = [
     ...tripHeader(trip, kind, tripTravellers),
-    ...daysOf(trip, transportations, lodgings, activities).map((day) => dayTable(trip, day, user, tripTravellers)),
+    ...daysOf(trip, transportations, lodgings, activities, daysWithNotes(notesOn)).map((day) =>
+      dayTable(trip, day, user, tripTravellers, notesOn[day.day.format('YYYY-MM-DD')])
+    ),
     ...lists(listItems, activities, tripTravellers),
     ...notes(trip),
   ];

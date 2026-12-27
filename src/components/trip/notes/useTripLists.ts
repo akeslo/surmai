@@ -6,7 +6,7 @@ import { SAVED_EVENT, showSaveErrorNotification } from '@src/lib/notifications.t
 import { newRecordId } from '@src/lib/offline/outbox.ts';
 
 import type { ListItemValues } from '@src/lib/api';
-import type { ListKind, TripListItem } from '@src/types/trips.ts';
+import type { TripListItem } from '@src/types/trips.ts';
 
 export const tripListsQuery = (tripId: string) => ({
   queryKey: ['listTripListItems', tripId],
@@ -61,7 +61,7 @@ export const useTripLists = (tripId: string) => {
   return {
     items,
     error,
-    add: (values: ListItemValues & { kind: ListKind; name: string }) => {
+    add: (values: ListItemValues & { kind: TripListItem['kind']; name: string }) => {
       const id = newRecordId();
       const entry = { position: Date.now(), ...values };
       const created = new Date().toISOString().replace('T', ' ');

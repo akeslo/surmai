@@ -32,9 +32,16 @@ type ItineraryOutput struct {
 // Day is one calendar day of a trip. Days of the trip with nothing planned are
 // included with no entries.
 type Day struct {
-	Date    string  `json:"date"`
-	Weekday string  `json:"weekday"`
-	Entries []Entry `json:"entries"`
+	Date    string    `json:"date"`
+	Weekday string    `json:"weekday"`
+	Entries []Entry   `json:"entries"`
+	Notes   []DayNote `json:"notes,omitempty" jsonschema:"notes people wrote about the day"`
+}
+
+// DayNote is a note about a day of a trip.
+type DayNote struct {
+	Id   string `json:"id"`
+	Text string `json:"text"`
 }
 
 // Entry is one thing happening on a day.
@@ -85,6 +92,17 @@ func getItinerary(_ context.Context, c *caller, in ItineraryInput) (ItineraryOut
 	}
 	for _, r := range contents.activities {
 		addActivity(days, r)
+	}
+
+	notes, err := c.tripContents("trip_list_items", trip, "position")
+	if err != nil {
+		return ItineraryOutput{}, err
+	}
+	for _, r := range notes {
+		if r.GetString("kind") == "day_note" && !r.GetDateTime("due").IsZero() {
+			day := days.day(r.GetDateTime("due").Time())
+			day.Notes = append(day.Notes, DayNote{Id: r.Id, Text: firstOf(r.GetString("notes"), r.GetString("name"))})
+		}
 	}
 
 	out := ItineraryOutput{TripId: trip.Id, TripName: trip.GetString("name"), Days: []Day{}}

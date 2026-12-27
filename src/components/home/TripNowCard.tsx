@@ -1,5 +1,5 @@
 import { Anchor, Card, Group, Progress, Text, UnstyledButton } from '@mantine/core';
-import { IconBed } from '@tabler/icons-react';
+import { IconBed, IconNote } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ import classes from '@src/components/home/Home.module.css';
 import { useAgendaText } from '@src/components/home/useAgendaText.ts';
 import { FlightStatusLine } from '@src/components/trip/transportation/FlightStatusLine.tsx';
 import { eventsOnDay, stayOnNight } from '@src/lib/agenda.ts';
+import { dayNotesByDay, dayNoteText } from '@src/lib/dayNotes.ts';
 import { getFormatTimeString } from '@src/lib/time.ts';
 import { tripDays, tripPhase } from '@src/lib/tripPhase.ts';
 
@@ -30,6 +31,7 @@ export const TripNowCard = ({ entries, agenda }: { entries: TripEntries; agenda:
   const events = eventsOnDay(agenda, trip.id, selectedDay);
   const stay = stayOnNight(entries.lodgings, selectedDay);
   const timeFormat = getFormatTimeString(user);
+  const notes = dayNotesByDay(entries.listItems)[selectedDay.format('YYYY-MM-DD')] || [];
 
   return (
     <Card withBorder component="section" aria-label={t('happening_now', 'Happening now')}>
@@ -79,6 +81,16 @@ export const TripNowCard = ({ entries, agenda }: { entries: TripEntries; agenda:
         })}
       </div>
 
+      {notes.map((note) => (
+        <div className={classes.row} key={note.id}>
+          <div className={classes.icon}>
+            <IconNote size={18} stroke={1.6} aria-label={t('day_note', 'Note')} role="img" />
+          </div>
+          <Text size="sm" className={classes.rowText} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+            {dayNoteText(note)}
+          </Text>
+        </div>
+      ))}
       {events.length === 0 && !stay && (
         <Text size="sm" c="dimmed" py="xs">
           {t('nothing_planned_today', 'Nothing planned for this day.')}

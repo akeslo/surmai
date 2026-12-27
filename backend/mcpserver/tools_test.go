@@ -348,6 +348,25 @@ func TestItineraryOfMultiDayJourney(t *testing.T) {
 	}
 }
 
+func TestItineraryHasTheNotesOfADay(t *testing.T) {
+	s := newServer(t)
+	testutil.CreateRecord(t, s.app, "trip_list_items", map[string]any{
+		"trip": tripId, "kind": "day_note", "name": "Street market", "notes": "Street market\nuntil noon", "due": "2096-06-02 00:00:00.000Z",
+	})
+
+	var out mcpserver.ItineraryOutput
+	s.ok(tokens["owner"], "get_itinerary", map[string]any{"tripId": tripId}, &out)
+	for _, day := range out.Days {
+		want := 0
+		if day.Date == "2096-06-02" {
+			want = 1
+		}
+		if len(day.Notes) != want || want == 1 && day.Notes[0].Text != "Street market\nuntil noon" {
+			t.Errorf("%s has notes %+v", day.Date, day.Notes)
+		}
+	}
+}
+
 func TestListExpenses(t *testing.T) {
 	s := newServer(t)
 
