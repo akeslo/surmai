@@ -29,7 +29,7 @@ type TransportationFields struct {
 	Origin             *string   `json:"origin,omitempty" jsonschema:"where it starts. For a flight the three letter IATA code of the airport, such as JFK; for a rental car the pickup place; for parking the address"`
 	Destination        *string   `json:"destination,omitempty" jsonschema:"where it ends. For a flight the IATA code of the airport; for a rental car the drop-off place, the pickup place if left out; not used for parking"`
 	Departure          *string   `json:"departure,omitempty" jsonschema:"when it leaves, a car is picked up or a parked car dropped off: YYYY-MM-DDTHH:MM in the local time there, without a UTC offset, or YYYY-MM-DD when no time is known"`
-	Arrival            *string   `json:"arrival,omitempty" jsonschema:"when it arrives, a rental car is returned or a parked car picked up, in the same form and in the local time there"`
+	Arrival            *string   `json:"arrival,omitempty" jsonschema:"when it arrives, a rental car is returned or a parked car picked up, in the same form and in the local time there. Its day alone when the time is not known"`
 	Provider           *string   `json:"provider,omitempty" jsonschema:"the airline by name or code, the rental company, the car park or the operator"`
 	FlightNumber       *string   `json:"flightNumber,omitempty" jsonschema:"flights only: such as BA117"`
 	ConfirmationCode   *string   `json:"confirmationCode,omitempty"`
@@ -144,7 +144,7 @@ func updateTransportation(_ context.Context, c *caller, in UpdateTransportationI
 func (c *caller) saveTransportation(tripId, id, kind string, in TransportationFields) (TransportationOutput, error) {
 	saved, index, err := c.saveBooking(bookingChange{
 		tripId: tripId, id: id, collection: "transportations", noun: "transportation", category: "transportation",
-		start: in.Departure, end: in.Arrival, startName: "departure", endName: "arrival",
+		start: in.Departure, end: in.Arrival, startName: "departure", endName: "arrival", endRequired: true,
 		status: in.Status, link: in.Link, amount: in.Amount, currency: in.Currency, travellers: in.Travellers,
 		apply: func(app core.App, trip, r *core.Record, metadata map[string]any) error {
 			if kind != "" {
