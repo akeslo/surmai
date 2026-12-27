@@ -181,7 +181,7 @@ func TestTravellerTicksOnlyTheirOwnListEntries(t *testing.T) {
 	values := map[string]string{
 		"trip": `"` + strangerTripId + `"`, "kind": `"todo"`, "name": `"Hats"`, "quantity": `9`, "traveller": `""`,
 		"due": `"2027-01-01 00:00:00.000Z"`, "link": `"https://example.com"`, "notes": `"x"`, "activity": `"activity0000001"`,
-		"position": `9`,
+		"position": `9`, "priority": `"high"`, "category": `"Clothes"`,
 	}
 	for _, field := range before.Collection().Fields {
 		name := field.GetName()

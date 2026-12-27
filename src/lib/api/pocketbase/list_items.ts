@@ -64,7 +64,7 @@ export const listPackingLists = async (exceptTripId: string): Promise<PackingLis
     filter: `kind="packing" && trip!="${exceptTripId}"`,
     sort: ORDER,
     expand: 'trip',
-    fields: 'id,trip,kind,name,quantity,traveller,position,expand.trip.id,expand.trip.name,expand.trip.startDate',
+    fields: 'id,trip,kind,name,quantity,traveller,category,position,expand.trip.id,expand.trip.name,expand.trip.startDate',
   });
   const lists = new Map<string, PackingList>();
   for (const { expand, ...item } of items) {

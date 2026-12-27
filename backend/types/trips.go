@@ -128,6 +128,8 @@ type ListItem struct {
 	Due       types.DateTime `json:"due,omitzero"`
 	Link      string         `json:"link,omitempty"`
 	Notes     string         `json:"notes,omitempty"`
+	Priority  string         `json:"priority,omitempty"`
+	Category  string         `json:"category,omitempty"`
 	Activity  string         `json:"activity,omitempty"`
 	Position  float64        `json:"position"`
 }

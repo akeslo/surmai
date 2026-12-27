@@ -86,6 +86,8 @@ func importListItems(app core.App, tripData bt.ExportedTrip, tripId string, trav
 		record.Set("due", item.Due)
 		record.Set("link", item.Link)
 		record.Set("notes", item.Notes)
+		record.Set("priority", item.Priority)
+		record.Set("category", item.Category)
 		record.Set("activity", activityMapping[item.Activity])
 		record.Set("position", item.Position)
 
