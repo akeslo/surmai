@@ -18,7 +18,7 @@ const (
 	// again, so backups leave them out.
 	Folder = "offline-maps"
 	// Limit is how large the map of one trip may get.
-	Limit = 60 << 20
+	Limit = 60_000_000
 
 	longestFetch = 15 * time.Minute
 )

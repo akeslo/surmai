@@ -1,4 +1,3 @@
-import { useComputedColorScheme } from '@mantine/core';
 import L from 'leaflet';
 import { PMTiles } from 'pmtiles';
 import { useEffect } from 'react';
@@ -13,10 +12,9 @@ const sourceOf = (file: Blob, name: string): Source => ({
   getBytes: async (offset, length) => ({ data: await file.slice(offset, offset + length).arrayBuffer() }),
 });
 
-/** The streets and names of the map saved on this device, drawn here, light or dark as the app is. */
+/** The streets and names of the map saved on this device, drawn here. */
 const SavedMapLayer = ({ map: saved, tripId }: { map: SavedMap; tripId: string }) => {
   const map = useMap();
-  const scheme = useComputedColorScheme('light');
 
   useEffect(() => {
     let layer: L.Layer | undefined;
@@ -28,7 +26,8 @@ const SavedMapLayer = ({ map: saved, tripId }: { map: SavedMap; tripId: string }
         if (!active) return;
         layer = leafletLayer({
           url: new PMTiles(sourceOf(saved.file, `${tripId}-${saved.savedAt}`)),
-          flavor: scheme === 'dark' ? 'dark' : 'light',
+          // Like the tiles from the server, which are light in the dark theme as well
+          flavor: 'light',
           lang: navigator.language.split('-')[0],
           maxDataZoom: saved.maxZoom,
           maxZoom: 19,
@@ -42,7 +41,7 @@ const SavedMapLayer = ({ map: saved, tripId }: { map: SavedMap; tripId: string }
       active = false;
       layer?.remove();
     };
-  }, [map, saved, scheme, tripId]);
+  }, [map, saved, tripId]);
 
   return null;
 };

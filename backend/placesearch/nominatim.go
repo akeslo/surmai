@@ -182,7 +182,10 @@ func shortAddress(r result) string {
 		}
 		return ""
 	}
-	street := strings.TrimSpace(r.Address["house_number"] + " " + first("road", "pedestrian", "footway", "square"))
+	street := first("road", "pedestrian", "footway", "square")
+	if number := r.Address["house_number"]; street != "" && number != "" {
+		street = number + " " + street
+	}
 	region := strings.TrimSpace(first("state", "region") + " " + r.Address["postcode"])
 	parts := []string{}
 	for _, part := range []string{street, first("city", "town", "village", "municipality", "hamlet"), region, r.Address["country"]} {
