@@ -206,4 +206,5 @@ export {
   type ExploreSearch,
 } from '@src/lib/api/pocketbase/explore.ts';
 
+export { findDayRoute, type DayRoute, type TravelMode } from '@src/lib/api/pocketbase/dayRoute.ts';
 export { findPlaces, saveLocation, type FoundPlace } from '@src/lib/api/pocketbase/placeSearch.ts';

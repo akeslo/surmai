@@ -22,6 +22,7 @@ func SiteSettings(e *core.RequestEvent, demoMode bool, version types.VersionInfo
 		"mapTiles":                  settings.FetchMapTiles(e.App),
 		"placesExplorerEnabled":     settings.FetchPlacesExplorer(e.App).Enabled,
 		"placeSearchEnabled":        settings.FetchPlaceSearch(e.App).Enabled,
+		"dayRoutesEnabled":          settings.FetchDayRoutes(e.App).Enabled,
 		"pushNotificationsEnabled":  settings.FetchPushSettings(e.App).Enabled,
 	}
 	return e.JSON(http.StatusOK, data)

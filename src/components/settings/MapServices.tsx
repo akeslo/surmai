@@ -22,6 +22,21 @@ export const MapServices = () => {
         urlLabel={t('place_search_url', 'Nominatim search address')}
         urlDescription={t('place_search_url_desc', 'For example https://nominatim.openstreetmap.org/search')}
       />
+      <MapServiceCard
+        settingKey="day_routes"
+        defaultUrl="https://routing.openstreetmap.de/routed-{mode}/route/v1/driving"
+        title={t('day_routes_enable', 'Enable routes between the stops of a day')}
+        description={t(
+          'day_routes_desc',
+          'Lets users see the way and the travel time from each stop of a day to the next, by car, on foot or by bike.'
+        )}
+        privacy={t(
+          'day_routes_privacy',
+          'When a user asks for a route, the route server is sent the coordinates of that day’s stops, from this server rather than their browsers, without names or dates. The default is the public server of FOSSGIS, for light use only: one request a second for this whole server. See routing.openstreetmap.de/about.html. Run your own OSRM to keep routes on your network.'
+        )}
+        urlLabel={t('day_routes_url', 'OSRM route address')}
+        urlDescription={t('day_routes_url_desc', '{mode} is replaced by car, foot or bike')}
+      />
     </>
   );
 };

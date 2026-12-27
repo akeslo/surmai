@@ -1,0 +1,63 @@
+.stops {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.stop {
+  position: relative;
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  min-height: 44px;
+
+  /* The way on to the next stop */
+  &:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    inset-block: 26px 2px;
+    inset-inline-start: 11px;
+    border-inline-start: 2px solid var(--surmai-border);
+  }
+
+  /* Not from the end of one part to the start of the next, which is a journey of its own */
+  &:has(+ .gap)::before {
+    display: none;
+  }
+}
+
+.gap {
+  margin-block: 4px;
+  border-top: 1px dashed var(--surmai-border);
+  padding-top: 8px;
+}
+
+.number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--mantine-primary-color-filled);
+  color: var(--mantine-color-white);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+}
+
+.leg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pin {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--mantine-color-white);
+  border-radius: 50%;
+  background: var(--mantine-primary-color-filled);
+  color: var(--mantine-color-white);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+}
