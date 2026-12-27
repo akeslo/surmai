@@ -181,6 +181,9 @@ func createLodgingEvent(cal *ics.Calendar, lodging *bt.Lodging, trip *bt.Trip, e
 }
 
 func addTransportationEvent(cal *ics.Calendar, transportation *bt.Transportation, trip *bt.Trip, e *core.RequestEvent) bool {
+	if transportation.Type == "parking" {
+		return addParkingEvents(cal, transportation, trip, e)
+	}
 
 	timezoneAvailable := true
 
@@ -264,6 +267,50 @@ func addTransportationEvent(cal *ics.Calendar, transportation *bt.Transportation
 
 	return timezoneAvailable
 
+}
+
+// addParkingEvents adds a parked car when it is dropped off and when it is
+// picked up. As one event it would cover every day in between.
+func addParkingEvents(cal *ics.Calendar, parking *bt.Transportation, trip *bt.Trip, e *core.RequestEvent) bool {
+	text := func(key string) string {
+		value, _ := parking.Metadata[key].(string)
+		return strings.TrimSpace(value)
+	}
+	place := text("provider")
+	if place == "" {
+		place = parking.Origin
+	}
+	description := []string{}
+	if spot := text("spotNumber"); spot != "" {
+		description = append(description, "Spot: "+spot)
+	}
+	if code := text("confirmationCode"); code != "" {
+		description = append(description, "Confirmation Code: "+code)
+	}
+	if names := getTravellerNames(e.App, parking.Travellers); len(names) > 0 {
+		description = append(description, "Travellers: "+strings.Join(names, ", "))
+	}
+	link := parking.Link
+	if link == "" {
+		link = e.App.Settings().Meta.AppURL + "/trips/" + trip.Id
+	}
+
+	add := func(kind, summary string, at types.DateTime, zone string) {
+		if at.IsZero() {
+			return
+		}
+		event := cal.AddEvent(fmt.Sprintf("parking-%s-%s@surmai.app", kind, parking.Id))
+		event.SetCreatedTime(time.Now())
+		event.SetDtStampTime(time.Now())
+		event.SetSummary(summary)
+		event.SetLocation(parking.Origin)
+		event.SetURL(link)
+		event.SetDescription(strings.Join(description, "\n"))
+		setEventStart(event, at.Time(), zone, 30*time.Minute)
+	}
+	add("dropoff", "Park the car: "+place, parking.Departure, parking.DepartureTimezone)
+	add("pickup", "Pick up the car: "+place, parking.Arrival, parking.ArrivalTimezone)
+	return parking.DepartureTimezone != "" && parking.ArrivalTimezone != ""
 }
 
 func addFullDatTripEvent(e *core.RequestEvent, cal *ics.Calendar, trip *bt.Trip) {

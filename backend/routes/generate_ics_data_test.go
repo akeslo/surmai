@@ -378,3 +378,30 @@ func TestCalendarNeverEndsAnEventBeforeItStarts(t *testing.T) {
 		t.Errorf("unexpected flight times\n%s", ics)
 	}
 }
+
+func TestCalendarShowsAParkedCarWhenItIsDroppedOffAndPickedUp(t *testing.T) {
+	app := testutil.NewApp(t)
+	owner := testutil.CreateUser(t, app, "owner@example.com")
+	trip := testutil.CreateTrip(t, app, owner, map[string]any{
+		"name": "Coast", "startDate": "2026-06-01 00:00:00.000Z", "endDate": "2026-06-05 00:00:00.000Z",
+	})
+	testutil.CreateRecord(t, app, "transportations", map[string]any{
+		"trip": trip.Id, "type": "parking", "origin": "1 Runway Road", "destination": "1 Runway Road",
+		"departureTime": "2026-06-01 05:00:00.000Z", "arrivalTime": "2026-06-04 21:00:00.000Z",
+		"departureTimezone": "America/New_York", "arrivalTimezone": "America/New_York",
+		"metadata": map[string]any{"provider": "Example Parking", "confirmationCode": "PK-5"},
+	})
+
+	ics, _ := calendarFor(t, app, trip, owner)
+	for _, want := range []string{
+		"SUMMARY:Park the car: Example Parking", "DTSTART:20260601T090000Z", "DTEND:20260601T093000Z",
+		"SUMMARY:Pick up the car: Example Parking", "DTSTART:20260605T010000Z", "Confirmation Code: PK-5",
+	} {
+		if !strings.Contains(ics, want) {
+			t.Errorf("calendar is missing %q\n%s", want, ics)
+		}
+	}
+	if strings.Contains(ics, "DTEND:20260605T010000Z") {
+		t.Error("the parked car covers the days in between")
+	}
+}
