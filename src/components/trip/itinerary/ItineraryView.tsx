@@ -160,7 +160,7 @@ export const ItineraryView = ({ trip, tripTravellers = [] }: { trip: Trip; tripT
                     </Text>
                   )}
                   {isToday && (
-                    <Badge size="sm" variant="light">
+                    <Badge size="sm" variant="light" flex="none">
                       {t('today', 'Today')}
                     </Badge>
                   )}
