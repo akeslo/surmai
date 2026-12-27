@@ -2,6 +2,7 @@ package settings
 
 import (
 	"backend/flights"
+	"backend/flights/adsb"
 	"backend/flights/adsdb"
 	"backend/flights/flightaware"
 	bt "backend/types"
@@ -76,6 +77,8 @@ func FetchFlightInfoProvider(app core.App) (*flights.FlightInfoProviderConfig, f
 		flightsDataProvider = flightaware.FlightAware{BaseURL: config.BaseUrl}
 	} else if config.Provider == "adsbdb" {
 		flightsDataProvider = adsdb.AdsbDbCom{BaseURL: config.BaseUrl}
+	} else if config.Provider == "adsb" {
+		flightsDataProvider = adsb.Provider{BaseURL: config.BaseUrl}
 	} else {
 		return nil, nil, fmt.Errorf("unknown provider %s", config.Provider)
 	}

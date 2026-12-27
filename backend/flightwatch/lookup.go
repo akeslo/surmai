@@ -40,6 +40,11 @@ func Look(app core.App, booking Booking, now time.Time, maxAge time.Duration) (*
 	if provider == nil {
 		return nil, ErrNoProvider
 	}
+	tracker, tracks := provider.(flights.Tracker)
+	if tracks {
+		last, _ := recent(booking, now, ShowFor)
+		maxAge = tracker.RefreshEvery(booking.Leg, last.status, now)
+	}
 	if last, ok := recent(booking, now, maxAge); ok {
 		if last.status == nil {
 			return nil, errRecentlyFailed
@@ -47,10 +52,15 @@ func Look(app core.App, booking Booking, now time.Time, maxAge time.Duration) (*
 		return last.status, nil
 	}
 
-	if err := settings.CountFlightLookup(app, now); err != nil {
-		app.Logger().Error("Could not count a flight lookup", "error", err)
+	if !tracks {
+		if err := settings.CountFlightLookup(app, now); err != nil {
+			app.Logger().Error("Could not count a flight lookup", "error", err)
+		}
 	}
 	status, err := provider.GetFlightStatus(booking.Leg, config)
+	if errors.Is(err, flights.ErrNothingKnown) {
+		return nil, err
+	}
 	if err != nil {
 		app.Logger().Warn("Could not look up the flight's status", "flight", booking.Leg.FlightNumber, "error", err)
 		status = nil
