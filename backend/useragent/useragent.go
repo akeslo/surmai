@@ -11,7 +11,9 @@ import (
 	"sync/atomic"
 )
 
-const project = "+https://github.com/rohitkumbhar/surmai"
+// project is where the services find who runs this version: the fork, so that
+// what it does is not asked of the upstream author.
+const project = "+https://github.com/akeslo/surmai"
 
 var value atomic.Value
 
