@@ -58,6 +58,9 @@ type Entry struct {
 	at time.Time
 	// late entries have no time and come after the day's others
 	late bool
+	// plan is one whose time is not known: it comes after those with a time,
+	// unless it stands beside a flight
+	plan, beside bool
 }
 
 func getItinerary(_ context.Context, c *caller, in ItineraryInput) (ItineraryOutput, error) {
@@ -89,7 +92,7 @@ func getItinerary(_ context.Context, c *caller, in ItineraryInput) (ItineraryOut
 	}
 
 	for _, r := range contents.transportations {
-		addTransportation(days, r)
+		addTransportation(days, r, contents.transportations)
 	}
 	for _, r := range contents.lodgings {
 		addLodging(days, r)
@@ -200,14 +203,22 @@ func (c *calendar) sorted() []Day {
 	out := make([]Day, 0, len(keys))
 	for _, key := range keys {
 		day := c.days[key]
-		// all-day entries first, then by time, and last what begins at no known time
+		// all-day entries first, then by time, then what has none, and last a stay or a car that begins that day
+		place := func(e Entry) int {
+			switch {
+			case e.late:
+				return 3
+			case e.Time != "" || e.beside:
+				return 1
+			case e.plan:
+				return 2
+			}
+			return 0
+		}
 		sort.SliceStable(day.Entries, func(i, j int) bool {
 			a, b := day.Entries[i], day.Entries[j]
-			if a.late != b.late {
-				return b.late
-			}
-			if (a.Time == "") != (b.Time == "") {
-				return a.Time == ""
+			if place(a) != place(b) {
+				return place(a) < place(b)
 			}
 			return a.at.Before(b.at)
 		})
@@ -220,7 +231,7 @@ func sameDay(a, b time.Time, loc *time.Location) bool {
 	return a.In(loc).Format(dateLayout) == b.In(loc).Format(dateLayout)
 }
 
-func addTransportation(days *calendar, r *core.Record) {
+func addTransportation(days *calendar, r *core.Record, all []*core.Record) {
 	departure, arrival := r.GetDateTime("departureTime"), r.GetDateTime("arrivalTime")
 	if departure.IsZero() {
 		return
@@ -231,6 +242,12 @@ func addTransportation(days *calendar, r *core.Record) {
 		addParking(days, r, departure.Time(), arrival)
 		return
 	}
+	leaves, plan, beside := departure.Time(), untimed.At(r, untimed.Start) && kind != "rental_car", false
+	if plan && kind != "flight" {
+		if at, ok := besideFlight(r, all); ok {
+			leaves, beside = at, true
+		}
+	}
 	route := fmt.Sprintf("%s to %s", r.GetString("origin"), r.GetString("destination"))
 	detail := summarizeDetails(details(r))
 
@@ -239,11 +256,12 @@ func addTransportation(days *calendar, r *core.Record) {
 		if !arrival.IsZero() && !untimed.At(r, untimed.End) {
 			title += ", arriving " + arrival.Time().In(days.loc).Format("15:04")
 		}
-		days.add(departure.Time(), !untimed.At(r, untimed.Start), Entry{Kind: "transportation", Event: "departure", Title: title, Detail: detail, Id: r.Id, Status: r.GetString("status")})
+		days.add(leaves, !untimed.At(r, untimed.Start), Entry{plan: plan, beside: beside, Kind: "transportation", Event: "departure", Title: title, Detail: detail, Id: r.Id, Status: r.GetString("status")})
 		return
 	}
 
-	days.add(departure.Time(), !untimed.At(r, untimed.Start), Entry{
+	days.add(leaves, !untimed.At(r, untimed.Start), Entry{
+		plan: plan, beside: beside,
 		Kind: "transportation", Event: "departure", Id: r.Id, Status: r.GetString("status"), Detail: detail,
 		late:  kind == "rental_car" && untimed.At(r, untimed.Start),
 		Title: fmt.Sprintf("%s departs from %s", capitalize(kind), route),
@@ -315,7 +333,7 @@ func addActivity(days *calendar, r *core.Record) {
 			title += ", until " + end.Time().In(days.loc).Format(localLayout)
 		}
 	}
-	days.add(start.Time(), !untimed.At(r, untimed.Start), Entry{Kind: "activity", Event: "activity", Title: title, Detail: r.GetString("address"), Id: r.Id, Status: r.GetString("status")})
+	days.add(start.Time(), !untimed.At(r, untimed.Start), Entry{plan: untimed.At(r, untimed.Start), Kind: "activity", Event: "activity", Title: title, Detail: r.GetString("address"), Id: r.Id, Status: r.GetString("status")})
 }
 
 // summarizeDetails writes the most useful details of a journey on one line.

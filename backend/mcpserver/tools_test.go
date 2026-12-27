@@ -382,9 +382,9 @@ func TestBookingsWithoutATime(t *testing.T) {
 
 	var out mcpserver.ItineraryOutput
 	s.ok(tokens["owner"], "get_itinerary", map[string]any{"tripId": tripId, "date": "2096-06-02"}, &out)
-	entry := out.Days[0].Entries[0]
-	if entry.Title != "Beach day" || entry.Time != "" {
-		t.Errorf("expected the untimed activity first and without a time, got %+v", out.Days[0].Entries)
+	entries := out.Days[0].Entries
+	if entry := entries[len(entries)-1]; entry.Title != "Beach day" || entry.Time != "" {
+		t.Errorf("expected the untimed activity last and without a time, got %+v", out.Days[0].Entries)
 	}
 
 	var trip mcpserver.GetTripOutput
