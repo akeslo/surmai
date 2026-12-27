@@ -5,6 +5,7 @@ import (
 	"backend/tripdates"
 	"backend/trips"
 	bt "backend/types"
+	"backend/untimed"
 	"encoding/base64"
 	"fmt"
 	"net/http"
@@ -106,11 +107,7 @@ func createActivityEvent(cal *ics.Calendar, activity *bt.Activity, trip *bt.Trip
 		timezoneAvailable = false
 	}
 
-	if activity.EndDate.IsZero() {
-		setEventStart(activityEvent, activity.StartDate.Time(), placeTz, time.Hour)
-	} else {
-		setEventTimes(activityEvent, activity.StartDate.Time(), placeTz, activity.EndDate.Time(), placeTz)
-	}
+	setBookingTimes(activityEvent, activity.StartDate.Time(), placeTz, activity.EndDate.Time(), placeTz, activity.Untimed)
 
 	return timezoneAvailable
 }
@@ -137,7 +134,11 @@ func createLodgingEvent(cal *ics.Calendar, lodging *bt.Lodging, trip *bt.Trip, e
 		lodgingDescription = "Travellers: " + strings.Join(travellerNames, ", ")
 	}
 
-	setEventStart(checkInEvent, lodging.StartDate.Time(), placeTz, 30*time.Minute)
+	if untimed.In(lodging.Untimed, untimed.Start) {
+		setEventDays(checkInEvent, lodging.StartDate.Time(), lodging.StartDate.Time())
+	} else {
+		setEventStart(checkInEvent, lodging.StartDate.Time(), placeTz, 30*time.Minute)
+	}
 	checkInEvent.SetSummary(fmt.Sprintf("Check-in: %s", lodging.Name))
 	checkInEvent.SetLocation(lodging.Address)
 	if lodgingDescription != "" {
@@ -168,7 +169,11 @@ func createLodgingEvent(cal *ics.Calendar, lodging *bt.Lodging, trip *bt.Trip, e
 	checkOutEvent.SetCreatedTime(time.Now())
 	checkOutEvent.SetDtStampTime(time.Now())
 
-	setEventStart(checkOutEvent, lodging.EndDate.Time(), placeTz, 30*time.Minute)
+	if untimed.In(lodging.Untimed, untimed.End) {
+		setEventDays(checkOutEvent, lodging.EndDate.Time(), lodging.EndDate.Time())
+	} else {
+		setEventStart(checkOutEvent, lodging.EndDate.Time(), placeTz, 30*time.Minute)
+	}
 	checkOutEvent.SetSummary(fmt.Sprintf("Check-out: %s", lodging.Name))
 	checkOutEvent.SetLocation(lodging.Address)
 	checkOutEvent.SetURL(e.App.Settings().Meta.AppURL + "/trips/" + trip.Id)
@@ -204,7 +209,11 @@ func addTransportationEvent(cal *ics.Calendar, transportation *bt.Transportation
 	if departureTz == "" || arrivalTz == "" {
 		timezoneAvailable = false
 	}
-	setEventTimes(transportEvent, transportation.Departure.Time(), departureTz, transportation.Arrival.Time(), arrivalTz)
+	if len(transportation.Untimed) == 0 {
+		setEventTimes(transportEvent, transportation.Departure.Time(), departureTz, transportation.Arrival.Time(), arrivalTz)
+	} else {
+		setBookingTimes(transportEvent, transportation.Departure.Time(), departureTz, transportation.Arrival.Time(), arrivalTz, transportation.Untimed)
+	}
 
 	eventDescription := make([]string, 0)
 
@@ -335,4 +344,29 @@ func setEventStart(event *ics.VEvent, start time.Time, zone string, length time.
 		return
 	}
 	setEventTimes(event, start, "", start.Add(length), "")
+}
+
+// setBookingTimes is setEventTimes for a booking whose ends may be missing or
+// have only a day. It lasts an hour when nothing says how long it takes.
+func setBookingTimes(event *ics.VEvent, start time.Time, startZone string, end time.Time, endZone string, ends []string) {
+	open := end.IsZero() || untimed.In(ends, untimed.End)
+	switch {
+	case untimed.In(ends, untimed.Start), open && !end.IsZero() && !localtime.Wall(end).Before(localtime.Wall(start).Truncate(24*time.Hour).AddDate(0, 0, 1)):
+		setEventDays(event, start, end)
+	case open:
+		setEventStart(event, start, startZone, time.Hour)
+	default:
+		setEventTimes(event, start, startZone, end, endZone)
+	}
+}
+
+// setEventDays makes an event last whole days, from the day of start to the
+// day of end.
+func setEventDays(event *ics.VEvent, start, end time.Time) {
+	if end.Before(start) {
+		end = start
+	}
+	event.SetAllDayStartAt(localtime.Wall(start))
+	// DTEND of an all-day event is the day after the last one.
+	event.SetAllDayEndAt(localtime.Wall(end).AddDate(0, 0, 1))
 }

@@ -7,7 +7,7 @@ import { ItineraryRow, MapsLink, MetaLine } from '@src/components/trip/itinerary
 import { FlightStatusLine } from '@src/components/trip/transportation/FlightStatusLine.tsx';
 import { typeIcons } from '@src/components/trip/transportation/typeIcons.ts';
 import { TravellerBadges } from '@src/components/trip/TravellerBadges.tsx';
-import { formatTime } from '@src/lib/time.ts';
+import { bookingTime } from '@src/lib/untimed.ts';
 
 import type { Transportation, TravellerProfile } from '@src/types/trips.ts';
 import type { Dayjs } from 'dayjs';
@@ -38,7 +38,7 @@ export const TransportationLine = ({
       <>
         {leaves && (
           <ItineraryRow
-            time={formatTime(transportation.departureTime, user)}
+            time={bookingTime(transportation, 'start', user)}
             icon={<IconCar size={15} stroke={1.6} />}
             title={t('pickup_rental_car', 'Pickup rental car from {{ origin }}', { origin: company })}
             meta={
@@ -54,7 +54,7 @@ export const TransportationLine = ({
         )}
         {arrives && (
           <ItineraryRow
-            time={formatTime(transportation.arrivalTime, user)}
+            time={bookingTime(transportation, 'end', user)}
             icon={<IconCar size={15} stroke={1.6} />}
             title={t('return_rental_car', 'Return rental car to {{ destination }}', { destination: company })}
             meta={<MapsLink address={transportation.destination} />}
@@ -65,16 +65,16 @@ export const TransportationLine = ({
     );
   }
 
-  const arrival = arrives
-    ? t('itinerary_arrives', 'arrives {{time}}', { time: formatTime(transportation.arrivalTime, user) })
-    : undefined;
+  const arrivalTime = bookingTime(transportation, 'end', user);
+  const arrival =
+    arrives && arrivalTime ? t('itinerary_arrives', 'arrives {{time}}', { time: arrivalTime }) : undefined;
   return (
     <ItineraryRow
       time={
         leaves
-          ? formatTime(transportation.departureTime, user)
+          ? bookingTime(transportation, 'start', user)
           : arrives
-            ? formatTime(transportation.arrivalTime, user)
+            ? bookingTime(transportation, 'end', user)
             : undefined
       }
       icon={<TypeIcon size={15} stroke={1.6} />}

@@ -54,7 +54,7 @@ export const CarRentalData = ({
       typeLabel={t('transportation_rental_car', 'Car Rental')}
       title={<span>{rental.metadata.rentalCompany || t('transportation_rental_car', 'Car Rental')}</span>}
       meta={[rental.origin, rental.destination].filter(Boolean).join(' → ')}
-      {...formatSpan(rental.departureTime, rental.arrivalTime, user)}
+      {...formatSpan(rental.departureTime, rental.arrivalTime, user, rental.untimed)}
       fields={[
         { label: t('transportation_reservation', 'Reservation'), value: rental.metadata.confirmationCode },
         { label: t('cost', 'Cost'), value: expense?.cost?.value ? formatCost(expense.cost) : undefined },

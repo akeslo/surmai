@@ -54,7 +54,7 @@ export const ParkingData = ({
       typeLabel={t('transportation_parking', 'Parking')}
       title={<span>{parking.metadata.provider || parking.origin || t('transportation_parking', 'Parking')}</span>}
       meta={parking.metadata.provider ? parking.origin : undefined}
-      {...formatSpan(parking.departureTime, parking.arrivalTime, user)}
+      {...formatSpan(parking.departureTime, parking.arrivalTime, user, parking.untimed)}
       fields={[
         { label: t('parking_spot_number', 'Spot Number'), value: parking.metadata.spotNumber },
         { label: t('cost', 'Cost'), value: expense?.cost?.value ? formatCost(expense.cost) : undefined },

@@ -80,9 +80,11 @@ export const GenericLodgingData = ({
       }
       when={formatSpan(lodging.startDate, lodging.endDate, user).when}
       whenMeta={[
-        formatSpan(lodging.startDate, lodging.endDate, user).whenMeta,
+        formatSpan(lodging.startDate, lodging.endDate, user, lodging.untimed).whenMeta,
         t('trip_nights', '{{count}} nights', { count: countNights(lodging.startDate, lodging.endDate) }),
-      ].join(' · ')}
+      ]
+        .filter(Boolean)
+        .join(' · ')}
       fields={[
         { label: t('lodging_confirmation_code', 'Confirmation Code'), value: lodging.confirmationCode },
         { label: t('cost', 'Cost'), value: expense?.cost?.value ? formatCost(expense.cost) : undefined },

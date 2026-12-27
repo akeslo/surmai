@@ -69,7 +69,7 @@ export const FlightData = ({
       ]
         .filter(Boolean)
         .join(' · ')}
-      {...formatSpan(transportation.departureTime, transportation.arrivalTime, user)}
+      {...formatSpan(transportation.departureTime, transportation.arrivalTime, user, transportation.untimed)}
       fields={[
         {
           label: t('flight_number', 'Flight Number'),

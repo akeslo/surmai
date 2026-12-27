@@ -153,7 +153,7 @@ export const useTravelBoardStatistics = (year: string | null) => {
 
     transportations?.forEach((tr) => {
       transCounts[tr.type] = (transCounts[tr.type] || 0) + 1;
-      const duration = travelMinutes(
+      const duration = tr.untimed?.length ? 0 : travelMinutes(
         tr.departureTime,
         tr.arrivalTime,
         departureZone(tr),

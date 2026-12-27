@@ -7,16 +7,18 @@ import { useTranslation } from 'react-i18next';
 import { useCurrentUser } from '@src/auth/useCurrentUser.ts';
 import { PlaceSelect } from '@src/components/places/PlaceSelect.tsx';
 import { AttachmentsUploadField } from '@src/components/trip/attachments/AttachmentsUploadField.tsx';
+import { BookingTimeField } from '@src/components/trip/BookingTimeField.tsx';
 import { TravellerMultiSelect } from '@src/components/trip/TravellerMultiSelect.tsx';
 import { CurrencyInput } from '@src/components/util/CurrencyInput.tsx';
-import { DateTimePicker } from '@src/components/util/DateFields.tsx';
 import { FormActions } from '@src/components/util/FormActions.tsx';
 import { saveTransportation } from '@src/lib/api';
 import { showSaveErrorNotification } from '@src/lib/notifications.tsx';
 import { fakeAsUtcString, getFormatDateTimeString, getTimePickerFormat } from '@src/lib/time.ts';
+import { placeholderTime } from '@src/lib/untimed.ts';
 
 import type { UseFormReturnType } from '@mantine/form';
 import type { SaveEntityPayload } from '@src/lib/api';
+import type { BookingEnd } from '@src/lib/untimed.ts';
 import type {
   Attachment,
   BikeFormSchema,
@@ -49,6 +51,7 @@ export const BikeForm = ({
   const [files, setFiles] = useState<File[]>([]);
   const { user } = useCurrentUser();
   const [saving, setSaving] = useState<boolean>(false);
+  const [untimed, setUntimed] = useState<BookingEnd[]>(transportation?.untimed || []);
 
   // Get expense from map if transportation has an expenseId
   const expense = transportation?.expenseId && expenseMap ? expenseMap.get(transportation.expenseId) : undefined;
@@ -106,8 +109,9 @@ export const BikeForm = ({
           origin: originName,
           destination: destinationName,
           cost: { value: values.cost, currency: values.currencyCode },
-          departureTime: fakeAsUtcString(values.departureTime),
-          arrivalTime: fakeAsUtcString(values.arrivalTime),
+          departureTime: fakeAsUtcString(placeholderTime(values.departureTime, 'start', untimed)),
+          arrivalTime: fakeAsUtcString(placeholderTime(values.arrivalTime, 'end', untimed)),
+          untimed,
           link: values.link,
           travellers: values.travellers || [],
           metadata: {
@@ -184,7 +188,10 @@ export const BikeForm = ({
           />
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 6 }}>
-          <DateTimePicker
+          <BookingTimeField
+            end="start"
+            untimed={untimed}
+            onUntimedChange={setUntimed}
             dropdownType="modal"
             valueFormat={getFormatDateTimeString(user)}
             name={'departureTime'}
@@ -208,7 +215,10 @@ export const BikeForm = ({
           />
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 6 }}>
-          <DateTimePicker
+          <BookingTimeField
+            end="end"
+            untimed={untimed}
+            onUntimedChange={setUntimed}
             dropdownType="modal"
             valueFormat={getFormatDateTimeString(user)}
             name={'arrivalTime'}

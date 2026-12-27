@@ -6,6 +6,7 @@ package trips
 
 import (
 	bt "backend/types"
+	"backend/untimed"
 	"encoding/json"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -58,6 +59,7 @@ func Activities(app core.App, trip *core.Record) []*bt.Activity {
 			EndDate:              r.GetDateTime("endDate"),
 			Timezone:             r.GetString("timezone"),
 			ConfirmationCode:     r.GetString("confirmationCode"),
+			Untimed:              r.GetStringSlice(untimed.Field),
 			AttachmentReferences: r.GetStringSlice("attachmentReferences"),
 			Link:                 r.GetString("link"),
 			ExpenseId:            r.GetString("expenseId"),
@@ -87,6 +89,7 @@ func Lodgings(app core.App, trip *core.Record) []*bt.Lodging {
 			EndDate:              r.GetDateTime("endDate"),
 			Timezone:             r.GetString("timezone"),
 			ConfirmationCode:     r.GetString("confirmationCode"),
+			Untimed:              r.GetStringSlice(untimed.Field),
 			AttachmentReferences: r.GetStringSlice("attachmentReferences"),
 			Link:                 r.GetString("link"),
 			ExpenseId:            r.GetString("expenseId"),
@@ -116,6 +119,7 @@ func Transportations(app core.App, trip *core.Record) []*bt.Transportation {
 			Arrival:              r.GetDateTime("arrivalTime"),
 			DepartureTimezone:    r.GetString("departureTimezone"),
 			ArrivalTimezone:      r.GetString("arrivalTimezone"),
+			Untimed:              r.GetStringSlice(untimed.Field),
 			AttachmentReferences: r.GetStringSlice("attachmentReferences"),
 			Link:                 r.GetString("link"),
 			ExpenseId:            r.GetString("expenseId"),

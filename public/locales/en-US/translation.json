@@ -834,6 +834,7 @@
   "no_passport_yet": "No passport saved yet.",
   "no_pending_invitations": "You do not have any pending invitations.",
   "no_profiles_found": "No traveler profiles found",
+  "no_set_time": "No set time",
   "no_traveller_matches": "No traveler matches “{{query}}”.",
   "no_travellers_no_access": "No travelers assigned to this trip or you do not have access to the assigned travelers.",
   "no_travellers_yet": "No travelers yet. Add yourself and the people you travel with, with their passports, to assign them to trips and be warned before a passport runs out.",

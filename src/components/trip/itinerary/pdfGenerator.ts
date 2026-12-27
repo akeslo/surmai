@@ -11,8 +11,9 @@ import {
   itineraryDays,
 } from '@src/components/trip/itinerary/helper.ts';
 import { dayString } from '@src/lib/localTime.ts';
-import { countNights, formatTime } from '@src/lib/time.ts';
+import { countNights } from '@src/lib/time.ts';
 import { formatTripDates, tripDays } from '@src/lib/tripPhase.ts';
+import { bookingTime } from '@src/lib/untimed.ts';
 
 import type { ItineraryDay } from '@src/components/trip/itinerary/helper.ts';
 import type { User } from '@src/types/auth.ts';
@@ -100,6 +101,7 @@ const rowsFor = (
     const leaves = sameDay(transportation.departureTime, day);
     const arrives = sameDay(transportation.arrivalTime, day);
     const travellers = travellerNames(transportation.travellers, tripTravellers);
+    const arrivalTime = bookingTime(transportation, 'end', user);
 
     if (transportation.type === 'rental_car') {
       const company = getName(metadata.rentalCompany) || t('unknown', 'Unknown');
@@ -108,7 +110,7 @@ const rowsFor = (
       const rows: Row[] = [];
       if (leaves) {
         rows.push({
-          time: formatTime(transportation.departureTime, user),
+          time: bookingTime(transportation, 'start', user),
           type,
           tone,
           title: t('pickup_rental_car', 'Pickup rental car from {{ origin }}', { origin: company }),
@@ -119,7 +121,7 @@ const rowsFor = (
       }
       if (arrives) {
         rows.push({
-          time: formatTime(transportation.arrivalTime, user),
+          time: arrivalTime,
           type,
           tone,
           title: t('return_rental_car', 'Return rental car to {{ destination }}', { destination: company }),
@@ -133,9 +135,9 @@ const rowsFor = (
     return [
       {
         time: leaves
-          ? formatTime(transportation.departureTime, user)
+          ? bookingTime(transportation, 'start', user)
           : arrives
-            ? formatTime(transportation.arrivalTime, user)
+            ? arrivalTime
             : undefined,
         type: t(`transportation_${transportation.type}`, transportation.type),
         tone: TONES.transportation,
@@ -145,13 +147,10 @@ const rowsFor = (
         }),
         meta: [
           leaves && arrives
-            ? t('itinerary_arrives', 'arrives {{time}}', { time: formatTime(transportation.arrivalTime, user) })
+            ? arrivalTime && t('itinerary_arrives', 'arrives {{time}}', { time: arrivalTime })
             : leaves
               ? t('itinerary_arrives', 'arrives {{time}}', {
-                  time:
-                    dayjs(transportation.arrivalTime).format('ddd ll') +
-                    ' ' +
-                    formatTime(transportation.arrivalTime, user),
+                  time: [dayjs(transportation.arrivalTime).format('ddd ll'), arrivalTime].filter(Boolean).join(' '),
                 })
               : '',
           leaves ? getName(metadata.provider) : '',
@@ -178,9 +177,9 @@ const rowsFor = (
     return [
       {
         time: checkIn
-          ? formatTime(lodging.startDate, user)
+          ? bookingTime(lodging, 'start', user)
           : checkOut
-            ? formatTime(lodging.endDate, user)
+            ? bookingTime(lodging, 'end', user)
             : t('itinerary_night', 'Night'),
         type: t(`lodging_${lodging.type}`, t('expense_category_lodging', 'Lodging')),
         tone: TONES.lodging,
@@ -209,18 +208,17 @@ const rowsFor = (
   const activity = line as Activity;
   const startsToday = sameDay(activity.startDate, day);
   const endsToday = sameDay(activity.endDate, day);
+  const until = bookingTime(activity, 'end', user);
   return [
     {
-      time: startsToday ? formatTime(activity.startDate, user) : undefined,
+      time: startsToday ? bookingTime(activity, 'start', user) : undefined,
       type: t('activity_label', 'Activity'),
       tone: TONES.activity,
       title: activity.name,
       meta: [
         activity.metadata?.isDraft ? t('activity_draft', 'Draft') : '',
         activity.address,
-        endsToday && activity.endDate
-          ? t('itinerary_until', 'until {{time}}', { time: formatTime(activity.endDate, user) })
-          : '',
+        endsToday && until ? t('itinerary_until', 'until {{time}}', { time: until }) : '',
         startsToday && activity.confirmationCode
           ? `${t('transportation_confirmation_code', 'Confirmation Code')} ${activity.confirmationCode}`
           : '',

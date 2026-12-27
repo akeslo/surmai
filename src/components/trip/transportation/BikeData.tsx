@@ -87,7 +87,7 @@ export const BikeData = ({
           )}
         </>
       }
-      {...formatSpan(transportation.departureTime, transportation.arrivalTime, user)}
+      {...formatSpan(transportation.departureTime, transportation.arrivalTime, user, transportation.untimed)}
       fields={[
         { label: t('transportation_distance', 'Distance'), value: transportation.metadata.distance },
         { label: t('transportation_elevation_gain', 'Elevation Gain'), value: transportation.metadata.elevationGain },

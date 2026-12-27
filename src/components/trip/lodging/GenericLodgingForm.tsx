@@ -7,17 +7,19 @@ import { useTranslation } from 'react-i18next';
 import { useCurrentUser } from '@src/auth/useCurrentUser.ts';
 import { PlaceSelect } from '@src/components/places/PlaceSelect.tsx';
 import { AttachmentsUploadField } from '@src/components/trip/attachments/AttachmentsUploadField.tsx';
+import { BookingTimeField } from '@src/components/trip/BookingTimeField.tsx';
 import { TravellerMultiSelect } from '@src/components/trip/TravellerMultiSelect.tsx';
 import { CurrencyInput } from '@src/components/util/CurrencyInput.tsx';
-import { DateTimePicker } from '@src/components/util/DateFields.tsx';
 import { FormActions } from '@src/components/util/FormActions.tsx';
 import { saveLodging } from '@src/lib/api';
 import i18n from '@src/lib/i18n.ts';
 import { showSaveErrorNotification } from '@src/lib/notifications.tsx';
 import { fakeAsUtcString, getFormatDateTimeString, getTimePickerFormat } from '@src/lib/time.ts';
+import { placeholderTime } from '@src/lib/untimed.ts';
 
 import type { UseFormReturnType } from '@mantine/form';
 import type { SaveEntityPayload } from '@src/lib/api';
+import type { BookingEnd } from '@src/lib/untimed.ts';
 import type { Attachment, Expense, Lodging, LodgingFormSchema, TravellerProfile, Trip } from '@src/types/trips.ts';
 
 export const GenericLodgingForm = ({
@@ -43,6 +45,7 @@ export const GenericLodgingForm = ({
   const [files, setFiles] = useState<File[]>([]);
   const { user } = useCurrentUser();
   const [saving, setSaving] = useState<boolean>(false);
+  const [untimed, setUntimed] = useState<BookingEnd[]>(lodging?.untimed || []);
 
   // Get expense from map if lodging has an expenseId
   const expense = lodging?.expenseId && expenseMap ? expenseMap.get(lodging.expenseId) : undefined;
@@ -92,8 +95,9 @@ export const GenericLodgingForm = ({
           type: type,
           name: values.name,
           address: values.address,
-          startDate: fakeAsUtcString(values.startDate),
-          endDate: fakeAsUtcString(values.endDate),
+          startDate: fakeAsUtcString(placeholderTime(values.startDate, 'start', untimed)),
+          endDate: fakeAsUtcString(placeholderTime(values.endDate, 'end', untimed)),
+          untimed,
           confirmationCode: values.confirmationCode,
           link: values.link,
           travellers: values.travellers || [],
@@ -148,7 +152,10 @@ export const GenericLodgingForm = ({
         </Grid.Col>
 
         <Grid.Col span={{ base: 12, md: 6 }}>
-          <DateTimePicker
+          <BookingTimeField
+            end="start"
+            untimed={untimed}
+            onUntimedChange={setUntimed}
             dropdownType="modal"
             valueFormat={getFormatDateTimeString(user)}
             name={'startDate'}
@@ -171,7 +178,10 @@ export const GenericLodgingForm = ({
           />
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 6 }}>
-          <DateTimePicker
+          <BookingTimeField
+            end="end"
+            untimed={untimed}
+            onUntimedChange={setUntimed}
             dropdownType="modal"
             valueFormat={getFormatDateTimeString(user)}
             name={'endDate'}

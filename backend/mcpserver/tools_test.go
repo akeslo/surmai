@@ -348,6 +348,37 @@ func TestItineraryOfMultiDayJourney(t *testing.T) {
 	}
 }
 
+func TestBookingsWithoutATime(t *testing.T) {
+	s := newServer(t)
+	testutil.CreateRecord(t, s.app, "activities", map[string]any{
+		"trip": tripId, "name": "Beach day", "address": "1 Shore Road", "startDate": "2096-06-02 00:00:00.000Z", "endDate": "2096-06-02 00:00:00.000Z",
+		"untimed": []string{"start", "end"},
+	})
+
+	var out mcpserver.ItineraryOutput
+	s.ok(tokens["owner"], "get_itinerary", map[string]any{"tripId": tripId, "date": "2096-06-02"}, &out)
+	entry := out.Days[0].Entries[0]
+	if entry.Title != "Beach day" || entry.Time != "" {
+		t.Errorf("expected the untimed activity first and without a time, got %+v", out.Days[0].Entries)
+	}
+
+	var trip mcpserver.GetTripOutput
+	s.ok(tokens["owner"], "get_trip", map[string]any{"tripId": tripId}, &trip)
+	for _, activity := range trip.Activities {
+		if activity.Name == "Beach day" && (activity.Start != "2096-06-02" || activity.End != "2096-06-02") {
+			t.Errorf("expected days without times, got %q to %q", activity.Start, activity.End)
+		}
+	}
+
+	var check mcpserver.CheckTripOutput
+	s.ok(tokens["owner"], "check_trip", map[string]any{"tripId": tripId}, &check)
+	for _, finding := range check.Findings {
+		if finding.Kind == "overlap" && strings.Contains(finding.Message, "Beach day") {
+			t.Errorf("an activity without a time overlaps nothing: %s", finding.Message)
+		}
+	}
+}
+
 func TestListExpenses(t *testing.T) {
 	s := newServer(t)
 

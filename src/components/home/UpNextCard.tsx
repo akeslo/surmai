@@ -10,6 +10,7 @@ import classes from '@src/components/home/Home.module.css';
 import { useAgendaText } from '@src/components/home/useAgendaText.ts';
 import { FlightStatusLine } from '@src/components/trip/transportation/FlightStatusLine.tsx';
 import { getFormatTimeString } from '@src/lib/time.ts';
+import { isUntimed } from '@src/lib/untimed.ts';
 
 import type { AgendaEvent } from '@src/lib/agenda.ts';
 
@@ -63,7 +64,7 @@ export const UpNextCard = ({ event }: { event: AgendaEvent }) => {
   const text = describe(event);
   const time = dayjs(event.localTime);
   const timeFormat = getFormatTimeString(user);
-  const arrival = event.transportation?.arrivalTime ? dayjs(event.transportation.arrivalTime) : undefined;
+  const arrival = event.transportation?.arrivalTime && !isUntimed(event.transportation, 'end') ? dayjs(event.transportation.arrivalTime) : undefined;
 
   return (
     <Link
@@ -79,7 +80,7 @@ export const UpNextCard = ({ event }: { event: AgendaEvent }) => {
         <div className={classes.pass}>
           <div className={classes.end}>
             <div className={classes.code}>{text.from.code}</div>
-            <div className={`${classes.place} surmai-numbers`}>{time.format(timeFormat)}</div>
+            <div className={`${classes.place} surmai-numbers`}>{!event.untimed && time.format(timeFormat)}</div>
             {text.from.name && <div className={classes.placeName}>{text.from.name}</div>}
           </div>
           <div className={classes.path} aria-hidden>
@@ -109,7 +110,7 @@ export const UpNextCard = ({ event }: { event: AgendaEvent }) => {
 
       <div className={`${classes.heroMeta} surmai-numbers`}>
         <span>{time.format('ddd, ll')}</span>
-        {!text.from && <span>{time.format(timeFormat)}</span>}
+        {!text.from && !event.untimed && <span>{time.format(timeFormat)}</span>}
         {text.subtitle && <span>{text.subtitle}</span>}
         {text.confirmation && (
           <span>

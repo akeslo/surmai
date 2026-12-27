@@ -92,7 +92,7 @@ export const GenericTransportationData = ({
           )}
         </>
       }
-      {...formatSpan(transportation.departureTime, transportation.arrivalTime, user)}
+      {...formatSpan(transportation.departureTime, transportation.arrivalTime, user, transportation.untimed)}
       fields={[
         {
           label: t('transportation_provider', 'Provider'),

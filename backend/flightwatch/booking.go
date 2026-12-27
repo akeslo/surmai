@@ -6,6 +6,7 @@ package flightwatch
 import (
 	"backend/flights"
 	"backend/localtime"
+	"backend/untimed"
 	"encoding/json"
 	"strings"
 	"time"
@@ -43,7 +44,8 @@ func BookingFrom(record *core.Record) (Booking, bool) {
 	_ = json.Unmarshal([]byte(record.GetString("metadata")), &metadata)
 	number := strings.ToUpper(strings.ReplaceAll(metadata.FlightNumber, " ", ""))
 	departure := record.GetDateTime("departureTime").Time()
-	if number == "" || departure.IsZero() {
+	// Without its time there is no telling one flight of the day from another
+	if number == "" || departure.IsZero() || untimed.At(record, untimed.Start) {
 		return Booking{}, false
 	}
 

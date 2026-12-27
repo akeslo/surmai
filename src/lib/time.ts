@@ -136,22 +136,27 @@ export const convertSavedToBrowserDate = (dateString: string | undefined) => {
  * When an entry happens, for a row: the day (or days) on one line and the
  * times on the next, as "Tue, Dec 22, 2026" / "2:35 PM – 5:50 PM".
  */
-export const formatSpan = (start?: string, end?: string, user?: User) => {
+export const formatSpan = (start?: string, end?: string, user?: User, untimed: string[] = []) => {
   if (!start || !dayjs(start).isValid()) {
     return { when: undefined, whenMeta: undefined };
   }
   const from = dayjs(start);
   const time = getFormatTimeString(user);
+  // An end whose time is not known shows its day alone
+  const times = (separator: string, until?: Dayjs) =>
+    [untimed.includes('start') ? '' : from.format(time), until && !untimed.includes('end') ? until.format(time) : '']
+      .filter(Boolean)
+      .join(separator) || undefined;
   if (!end || !dayjs(end).isValid()) {
-    return { when: from.format('ddd, ll'), whenMeta: from.format(time) };
+    return { when: from.format('ddd, ll'), whenMeta: times('') };
   }
   const to = dayjs(end);
   if (from.isSame(to, 'day')) {
-    return { when: from.format('ddd, ll'), whenMeta: `${from.format(time)} – ${to.format(time)}` };
+    return { when: from.format('ddd, ll'), whenMeta: times(' – ', to) };
   }
   const sameYear = from.isSame(to, 'year');
   return {
     when: `${from.format(sameYear ? 'ddd, MMM D' : 'ddd, ll')} → ${to.format('ddd, ll')}`,
-    whenMeta: `${from.format(time)} → ${to.format(time)}`,
+    whenMeta: times(' → ', to),
   };
 };

@@ -88,7 +88,7 @@ export const GenericActivityData = ({
           )}
         </>
       }
-      {...formatSpan(activity.startDate, activity.endDate, user)}
+      {...formatSpan(activity.startDate, activity.endDate, user, activity.untimed)}
       fields={[{ label: t('cost', 'Cost'), value: expense?.cost?.value ? formatCost(expense.cost) : undefined }]}
       details={
         <>

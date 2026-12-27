@@ -13,6 +13,7 @@ import (
 	"backend/travellers"
 	"backend/tripdates"
 	"backend/types"
+	"backend/untimed"
 	"os"
 	"time"
 
@@ -200,6 +201,7 @@ func (surmai *SurmaiApp) RegisterEventHooks(app core.App) {
 	app.OnRecordUpdate("users").BindFunc(hooks.AssignTravellerProfileOnUserVerified)
 	mcpserver.BindHooks(app)
 	notices.BindHooks(app)
+	untimed.BindHooks(app)
 	timezones.BindHooks(app, surmai.TimezoneFinder)
 	tripdates.BindHooks(app)
 	app.OnCollectionAfterUpdateSuccess("users").BindFunc(hooks.VerifySuperuserAccounts)

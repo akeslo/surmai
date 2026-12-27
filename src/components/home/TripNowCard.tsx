@@ -105,7 +105,7 @@ export const TripNowCard = ({ entries, agenda }: { entries: TripEntries; agenda:
               )}
             </div>
             <Text size="sm" c="dimmed" className="surmai-numbers" style={{ whiteSpace: 'nowrap' }}>
-              {dayjs(event.localTime).format(timeFormat)}
+              {!event.untimed && dayjs(event.localTime).format(timeFormat)}
             </Text>
           </div>
         );

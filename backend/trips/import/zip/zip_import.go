@@ -116,6 +116,7 @@ func importActivities(app core.App, mapping map[string]string, expenseMapping ma
 			// none, and the zones are worked out when the record is saved.
 			record.Set("timezone", a.Timezone)
 			record.Set("timezoneSource", a.TimezoneSource)
+			record.Set("untimed", a.Untimed)
 			record.Set("trip", tripId)
 			record.Set("attachmentReferences", getMappedAttachments(mapping, a.AttachmentReferences))
 			record.Set("expenseId", getOrLinkExpense(app, a.ExpenseId, expenseMapping, tripData, tripId, mapping, travellerMapping))
@@ -219,6 +220,7 @@ func importLodgings(app core.App, mapping map[string]string, expenseMapping map[
 			record.Set("metadata", l.Metadata)
 			record.Set("timezone", l.Timezone)
 			record.Set("timezoneSource", l.TimezoneSource)
+			record.Set("untimed", l.Untimed)
 			record.Set("trip", tripId)
 			record.Set("attachmentReferences", getMappedAttachments(mapping, l.AttachmentReferences))
 			record.Set("expenseId", getOrLinkExpense(app, l.ExpenseId, expenseMapping, tripData, tripId, mapping, travellerMapping))
@@ -270,6 +272,7 @@ func importTransportations(e core.App, attachmentReferenceMapping map[string]str
 			record.Set("departureTimezone", tr.DepartureTimezone)
 			record.Set("arrivalTimezone", tr.ArrivalTimezone)
 			record.Set("timezoneSource", tr.TimezoneSource)
+			record.Set("untimed", tr.Untimed)
 			record.Set("trip", tripId)
 			record.Set("attachmentReferences", getMappedAttachments(attachmentReferenceMapping, tr.AttachmentReferences))
 			record.Set("expenseId", getOrLinkExpense(e, tr.ExpenseId, expenseMapping, tripData, tripId, attachmentReferenceMapping, travellerMapping))
