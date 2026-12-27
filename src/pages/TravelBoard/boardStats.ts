@@ -161,7 +161,7 @@ export const modesOf = (transportations: Transportation[]) => {
     .forEach((entry) => {
       const mode = modes.get(entry.type) || { type: entry.type, journeys: 0, minutes: 0 };
       mode.journeys++;
-      const minutes = travelMinutes(
+      const minutes = entry.untimed?.length ? 0 : travelMinutes(
         entry.departureTime,
         entry.arrivalTime,
         departureZone(entry),

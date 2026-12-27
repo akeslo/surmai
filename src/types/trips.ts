@@ -1,3 +1,4 @@
+import type { BookingEnd } from '@src/lib/untimed.ts';
 import type { User } from '@src/types/auth.ts';
 import type { Dayjs } from 'dayjs';
 import type { RecordModel } from 'pocketbase';
@@ -120,6 +121,9 @@ export type ExpenseFormSchema = {
   splits: ExpenseSplit[];
 };
 
+/** How a booking stands; empty when nobody has said */
+export type BookingState = 'pending' | 'confirmed';
+
 export type Transportation = Entity & {
   type: string;
   origin: string;
@@ -130,6 +134,9 @@ export type Transportation = Entity & {
   /** The IANA zones of the two ends, worked out by the server; see src/lib/bookingZones.ts */
   departureTimezone?: string;
   arrivalTimezone?: string;
+  /** The ends whose time is not known; see src/lib/untimed.ts */
+  untimed?: BookingEnd[];
+  status?: BookingState | '';
   trip: string;
   metadata: { [key: string]: any };
   attachments?: string[];
@@ -235,6 +242,8 @@ export type Lodging = {
   startDate: string;
   endDate: string;
   timezone?: string;
+  untimed?: BookingEnd[];
+  status?: BookingState | '';
   trip: string;
   confirmationCode?: string;
   metadata?: { [key: string]: any };
@@ -277,6 +286,8 @@ export interface Activity extends RecordModel {
   startDate: string;
   endDate?: string;
   timezone?: string;
+  untimed?: BookingEnd[];
+  status?: BookingState | '';
   cost?: Cost;
   trip: string;
   attachments?: string[];

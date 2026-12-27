@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useSurmaiContext } from '@src/app/useSurmaiContext.ts';
 import { useCurrentUser } from '@src/auth/useCurrentUser.ts';
 import { Attachments } from '@src/components/trip/attachments/Attachments.tsx';
+import { BookingStatusBadge } from '@src/components/trip/BookingStatus.tsx';
 import { DataLine, EntryNotes } from '@src/components/trip/DataLine.tsx';
 import { formatCost } from '@src/components/trip/expenses/helper.ts';
 import { CarRentalForm } from '@src/components/trip/transportation/CarRentalForm.tsx';
@@ -48,13 +49,14 @@ export const CarRentalData = ({
     <DataLine
       trip={trip}
       recordId={rental.id}
+      badge={<BookingStatusBadge status={rental.status} />}
       link={rental.link}
       onDuplicate={onDuplicate}
       icon={<IconCar size={17} stroke={1.6} />}
       typeLabel={t('transportation_rental_car', 'Car Rental')}
       title={<span>{rental.metadata.rentalCompany || t('transportation_rental_car', 'Car Rental')}</span>}
       meta={[rental.origin, rental.destination].filter(Boolean).join(' → ')}
-      {...formatSpan(rental.departureTime, rental.arrivalTime, user)}
+      {...formatSpan(rental.departureTime, rental.arrivalTime, user, rental.untimed)}
       fields={[
         { label: t('transportation_reservation', 'Reservation'), value: rental.metadata.confirmationCode },
         { label: t('cost', 'Cost'), value: expense?.cost?.value ? formatCost(expense.cost) : undefined },

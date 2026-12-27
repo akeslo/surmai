@@ -5,6 +5,7 @@ import { instant } from '@src/lib/localTime.ts';
 import { PASSPORT_VALIDITY_MONTHS, travelPassport } from '@src/lib/passports.ts';
 import { dueTodos } from '@src/lib/tripLists.ts';
 import { tripDays } from '@src/lib/tripPhase.ts';
+import { isUntimed } from '@src/lib/untimed.ts';
 
 import type { Activity, Lodging, Transportation, TravellerProfile, Trip, TripListItem } from '@src/types/trips.ts';
 import type { Dayjs } from 'dayjs';
@@ -22,6 +23,8 @@ export type AgendaEvent = {
   localTime: string;
   /** The calendar day it falls on, where it happens */
   day: string;
+  /** It has no time of day, so localTime tells only its day */
+  untimed?: boolean;
   transportation?: Transportation;
   lodging?: Lodging;
   activity?: Activity;
@@ -45,7 +48,8 @@ const event = (
   trip: Trip,
   localTime: string | undefined,
   timezone: string | undefined,
-  entry: Partial<Pick<AgendaEvent, 'transportation' | 'lodging' | 'activity'>>
+  entry: Partial<Pick<AgendaEvent, 'transportation' | 'lodging' | 'activity'>>,
+  untimed = false
 ): AgendaEvent | undefined => {
   if (!localTime || !dayjs(localTime).isValid()) {
     return undefined;
@@ -57,6 +61,7 @@ const event = (
     at: momentOf(localTime, timezone),
     localTime,
     day: dayjs(localTime).format('YYYY-MM-DD'),
+    ...(untimed && { untimed }),
     ...entry,
   };
 };
@@ -79,17 +84,22 @@ export const buildAgenda = (entries: TripEntries[]): AgendaEvent[] => {
           trip,
           transportation.departureTime,
           departureZone(transportation),
-          { transportation }
+          { transportation },
+          isUntimed(transportation, 'start')
         )
       );
     }
     for (const lodging of lodgings) {
       const timezone = stayZone(lodging);
-      events.push(event('check_in', `${lodging.id}-in`, trip, lodging.startDate, timezone, { lodging }));
-      events.push(event('check_out', `${lodging.id}-out`, trip, lodging.endDate, timezone, { lodging }));
+      events.push(
+        event('check_in', `${lodging.id}-in`, trip, lodging.startDate, timezone, { lodging }, isUntimed(lodging, 'start')),
+        event('check_out', `${lodging.id}-out`, trip, lodging.endDate, timezone, { lodging }, isUntimed(lodging, 'end'))
+      );
     }
     for (const activity of activities) {
-      events.push(event('activity', activity.id, trip, activity.startDate, stayZone(activity), { activity }));
+      events.push(
+        event('activity', activity.id, trip, activity.startDate, stayZone(activity), { activity }, isUntimed(activity, 'start'))
+      );
     }
   }
 

@@ -9,22 +9,26 @@ import { useTranslation } from 'react-i18next';
 import { useCurrentUser } from '@src/auth/useCurrentUser.ts';
 import { useNeedsServer } from '@src/components/offline/useNeedsServer.ts';
 import { AttachmentsUploadField } from '@src/components/trip/attachments/AttachmentsUploadField.tsx';
+import { BookingStatusSelect } from '@src/components/trip/BookingStatus.tsx';
+import { BookingTimeField } from '@src/components/trip/BookingTimeField.tsx';
 import { AirlineSelect } from '@src/components/trip/transportation/AirlineSelect.tsx';
 import { AirportSelect } from '@src/components/trip/transportation/AirportSelect.tsx';
 import { TravellerMultiSelect } from '@src/components/trip/TravellerMultiSelect.tsx';
 import { CurrencyInput } from '@src/components/util/CurrencyInput.tsx';
-import { DateTimePicker } from '@src/components/util/DateFields.tsx';
 import { FormActions } from '@src/components/util/FormActions.tsx';
 import { getFlightRoute, saveTransportation } from '@src/lib/api';
 import { showSaveErrorNotification } from '@src/lib/notifications.tsx';
 import { fakeAsUtcString, getFormatTimeString, getTimePickerFormat } from '@src/lib/time.ts';
+import { placeholderTime } from '@src/lib/untimed.ts';
 
 import type { UseFormReturnType } from '@mantine/form';
 import type { SaveEntityPayload } from '@src/lib/api';
+import type { BookingEnd } from '@src/lib/untimed.ts';
 import type {
   Airline,
   Airport,
   Attachment,
+  BookingState,
   Expense,
   FlightFormSchema,
   Transportation,
@@ -54,6 +58,8 @@ export const FlightForm = ({
   const [files, setFiles] = useState<File[]>([]);
   const { user } = useCurrentUser();
   const [saving, setSaving] = useState<boolean>(false);
+  const [untimed, setUntimed] = useState<BookingEnd[]>(transportation?.untimed || []);
+  const [status, setStatus] = useState<BookingState | ''>(transportation?.status || '');
 
   const [origin, setOrigin] = useState<Airport>(transportation?.metadata?.origin || transportation?.origin);
   const [destination, setDestination] = useState<Airport>(
@@ -142,8 +148,10 @@ export const FlightForm = ({
           origin: values.origin.iataCode || values.origin,
           destination: values.destination.iataCode || values.destination,
           cost: { value: values.cost, currency: values.currencyCode },
-          departureTime: fakeAsUtcString(values.departureTime),
-          arrivalTime: fakeAsUtcString(values.arrivalTime),
+          departureTime: fakeAsUtcString(placeholderTime(values.departureTime, 'start', untimed)),
+          arrivalTime: fakeAsUtcString(placeholderTime(values.arrivalTime, 'end', untimed)),
+          untimed,
+          status,
           link: values.link,
           travellers: values.travellers || [],
           metadata: {
@@ -213,7 +221,10 @@ export const FlightForm = ({
           </Grid.Col>
 
           <Grid.Col span={{ base: 12, md: 6 }}>
-            <DateTimePicker
+            <BookingTimeField
+              end="start"
+              untimed={untimed}
+              onUntimedChange={setUntimed}
               dropdownType="modal"
               valueFormat={"MMM D, YYYY " + getFormatTimeString(user)}
               name={'departureTime'}
@@ -245,7 +256,10 @@ export const FlightForm = ({
             />
           </Grid.Col>
           <Grid.Col span={{ base: 12, md: 6 }}>
-            <DateTimePicker
+            <BookingTimeField
+              end="end"
+              untimed={untimed}
+              onUntimedChange={setUntimed}
               dropdownType="modal"
               valueFormat={"MMM D, YYYY " + getFormatTimeString(user)}
               name={'arrivalTime'}
@@ -312,6 +326,9 @@ export const FlightForm = ({
             />
           </Grid.Col>
 
+          <Grid.Col span={{ base: 12, md: 6 }}>
+            <BookingStatusSelect value={status} onChange={setStatus} />
+          </Grid.Col>
           <Grid.Col span={12}>
             <TravellerMultiSelect
               tripTravellers={tripTravellers}

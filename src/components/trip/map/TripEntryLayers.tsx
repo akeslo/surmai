@@ -8,9 +8,11 @@ import { useCurrentUser } from '@src/auth/useCurrentUser.ts';
 import { boundsOf, entryLink } from '@src/components/trip/map/tripMapData.ts';
 import { kindLabel, roleLabel } from '@src/components/trip/map/tripMapLabels.ts';
 import { ENTRY_COLORS, markerIconFor } from '@src/components/trip/map/tripMarkerIcons.ts';
-import { formatDateTime } from '@src/lib/time.ts';
+import { formatDate, formatDateTime } from '@src/lib/time.ts';
+import { isUntimed } from '@src/lib/untimed.ts';
 
 import type { LatLng, TripMapData, TripMapEntry } from '@src/components/trip/map/tripMapData.ts';
+import type { BookingEnd } from '@src/lib/untimed.ts';
 
 /**
  * Frames the map around the points, again whenever they change. Without
@@ -38,10 +40,12 @@ const EntryTime = ({ entry }: { entry: TripMapEntry }) => {
   if (!entry.startTime) {
     return null;
   }
+  const at = (time: string, end: BookingEnd) =>
+    isUntimed(entry, end) ? formatDate('', time) : formatDateTime(time, user);
   return (
     <Text size="xs" c="dimmed" component="div">
-      {formatDateTime(entry.startTime, user)}
-      {entry.endTime && entry.endTime !== entry.startTime ? ` – ${formatDateTime(entry.endTime, user)}` : ''}
+      {at(entry.startTime, 'start')}
+      {entry.endTime && entry.endTime !== entry.startTime ? ` – ${at(entry.endTime, 'end')}` : ''}
     </Text>
   );
 };

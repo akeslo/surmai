@@ -3,6 +3,7 @@ package mcpserver
 import (
 	"backend/expenses"
 	"backend/localtime"
+	"backend/untimed"
 	"strings"
 	"time"
 
@@ -51,11 +52,12 @@ type Transportation struct {
 	Type        string `json:"type"`
 	Origin      string `json:"origin"`
 	Destination string `json:"destination"`
-	Departure   string `json:"departure,omitempty" jsonschema:"local time at the origin"`
-	Arrival     string `json:"arrival,omitempty" jsonschema:"local time at the destination"`
+	Departure   string `json:"departure,omitempty" jsonschema:"local time at the origin, or only its day when no time is known"`
+	Arrival     string `json:"arrival,omitempty" jsonschema:"local time at the destination, or only its day when no time is known"`
 	// The IANA time zones of the two ends, when Surmai knows them.
 	OriginTimezone      string         `json:"originTimezone,omitempty"`
 	DestinationTimezone string         `json:"destinationTimezone,omitempty"`
+	Status              string         `json:"status,omitempty" jsonschema:"pending or confirmed; absent when nobody has said"`
 	Cost                *Money         `json:"cost,omitempty"`
 	Link                string         `json:"link,omitempty"`
 	Details             map[string]any `json:"details,omitempty" jsonschema:"extra fields such as provider, flightNumber, reservation, seats or notes"`
@@ -67,10 +69,11 @@ type Lodging struct {
 	Type             string         `json:"type"`
 	Name             string         `json:"name"`
 	Address          string         `json:"address,omitempty"`
-	CheckIn          string         `json:"checkIn,omitempty" jsonschema:"local time at the lodging"`
-	CheckOut         string         `json:"checkOut,omitempty" jsonschema:"local time at the lodging"`
+	CheckIn          string         `json:"checkIn,omitempty" jsonschema:"local time at the lodging, or only its day when no time is known"`
+	CheckOut         string         `json:"checkOut,omitempty" jsonschema:"local time at the lodging, or only its day when no time is known"`
 	Timezone         string         `json:"timezone,omitempty" jsonschema:"the IANA time zone of the lodging, when Surmai knows it"`
 	ConfirmationCode string         `json:"confirmationCode,omitempty"`
+	Status           string         `json:"status,omitempty" jsonschema:"pending or confirmed; absent when nobody has said"`
 	Cost             *Money         `json:"cost,omitempty"`
 	Link             string         `json:"link,omitempty"`
 	Details          map[string]any `json:"details,omitempty"`
@@ -82,10 +85,11 @@ type Activity struct {
 	Name             string         `json:"name"`
 	Description      string         `json:"description,omitempty"`
 	Address          string         `json:"address,omitempty"`
-	Start            string         `json:"start,omitempty" jsonschema:"local time at the place"`
-	End              string         `json:"end,omitempty" jsonschema:"local time at the place"`
+	Start            string         `json:"start,omitempty" jsonschema:"local time at the place, or only its day when no time is known"`
+	End              string         `json:"end,omitempty" jsonschema:"local time at the place, or only its day when no time is known"`
 	Timezone         string         `json:"timezone,omitempty" jsonschema:"the IANA time zone of the place, when Surmai knows it"`
 	ConfirmationCode string         `json:"confirmationCode,omitempty"`
+	Status           string         `json:"status,omitempty" jsonschema:"pending or confirmed; absent when nobody has said"`
 	Cost             *Money         `json:"cost,omitempty"`
 	Link             string         `json:"link,omitempty"`
 	Details          map[string]any `json:"details,omitempty"`
@@ -154,6 +158,16 @@ func profileZone(user *core.Record) (*time.Location, bool) {
 // localTime gives a stored local time as it was entered.
 func localTime(dt types.DateTime) string {
 	return localtime.Format(dt)
+}
+
+// timeOf gives when a booking starts or ends: its local time, or its day alone
+// when the time is not known.
+func timeOf(r *core.Record, end string) string {
+	at := r.GetDateTime(untimed.Collections[r.Collection().Name][end])
+	if untimed.At(r, end) {
+		return localDate(at)
+	}
+	return localTime(at)
 }
 
 // localDate gives the day of a stored local time.
@@ -230,10 +244,11 @@ func toTransportation(r *core.Record, index map[string]*core.Record) Transportat
 		Type:                r.GetString("type"),
 		Origin:              r.GetString("origin"),
 		Destination:         r.GetString("destination"),
-		Departure:           localTime(r.GetDateTime("departureTime")),
-		Arrival:             localTime(r.GetDateTime("arrivalTime")),
+		Departure:           timeOf(r, untimed.Start),
+		Arrival:             timeOf(r, untimed.End),
 		OriginTimezone:      r.GetString("departureTimezone"),
 		DestinationTimezone: r.GetString("arrivalTimezone"),
+		Status:              r.GetString("status"),
 		Cost:                linkedCost(r, index),
 		Link:                r.GetString("link"),
 		Details:             details(r),
@@ -246,10 +261,11 @@ func toLodging(r *core.Record, index map[string]*core.Record) Lodging {
 		Type:             r.GetString("type"),
 		Name:             r.GetString("name"),
 		Address:          r.GetString("address"),
-		CheckIn:          localTime(r.GetDateTime("startDate")),
-		CheckOut:         localTime(r.GetDateTime("endDate")),
+		CheckIn:          timeOf(r, untimed.Start),
+		CheckOut:         timeOf(r, untimed.End),
 		Timezone:         r.GetString("timezone"),
 		ConfirmationCode: r.GetString("confirmationCode"),
+		Status:           r.GetString("status"),
 		Cost:             linkedCost(r, index),
 		Link:             r.GetString("link"),
 		Details:          details(r),
@@ -262,10 +278,11 @@ func toActivity(r *core.Record, index map[string]*core.Record) Activity {
 		Name:             r.GetString("name"),
 		Description:      plainText(r.GetString("description")),
 		Address:          r.GetString("address"),
-		Start:            localTime(r.GetDateTime("startDate")),
-		End:              localTime(r.GetDateTime("endDate")),
+		Start:            timeOf(r, untimed.Start),
+		End:              timeOf(r, untimed.End),
 		Timezone:         r.GetString("timezone"),
 		ConfirmationCode: r.GetString("confirmationCode"),
+		Status:           r.GetString("status"),
 		Cost:             linkedCost(r, index),
 		Link:             r.GetString("link"),
 		Details:          details(r),

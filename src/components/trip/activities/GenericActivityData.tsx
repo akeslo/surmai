@@ -8,6 +8,7 @@ import { useSurmaiContext } from '@src/app/useSurmaiContext.ts';
 import { useCurrentUser } from '@src/auth/useCurrentUser.ts';
 import { GenericActivityForm } from '@src/components/trip/activities/GenericActivityForm.tsx';
 import { Attachments } from '@src/components/trip/attachments/Attachments.tsx';
+import { BookingStatusBadge } from '@src/components/trip/BookingStatus.tsx';
 import { DataLine, EntryNotes } from '@src/components/trip/DataLine.tsx';
 import { formatCost } from '@src/components/trip/expenses/helper.ts';
 import { TravellerBadges } from '@src/components/trip/TravellerBadges.tsx';
@@ -52,6 +53,7 @@ export const GenericActivityData = ({
     <DataLine
       trip={trip}
       recordId={activity.id}
+      badge={<BookingStatusBadge status={activity.status} />}
       link={activity.link}
       onDuplicate={onDuplicate}
       icon={<IconTicket size={17} stroke={1.6} />}
@@ -88,7 +90,7 @@ export const GenericActivityData = ({
           )}
         </>
       }
-      {...formatSpan(activity.startDate, activity.endDate, user)}
+      {...formatSpan(activity.startDate, activity.endDate, user, activity.untimed)}
       fields={[{ label: t('cost', 'Cost'), value: expense?.cost?.value ? formatCost(expense.cost) : undefined }]}
       details={
         <>

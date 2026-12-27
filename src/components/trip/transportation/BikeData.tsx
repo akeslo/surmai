@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useSurmaiContext } from '@src/app/useSurmaiContext.ts';
 import { useCurrentUser } from '@src/auth/useCurrentUser.ts';
 import { Attachments } from '@src/components/trip/attachments/Attachments.tsx';
+import { BookingStatusBadge } from '@src/components/trip/BookingStatus.tsx';
 import { DataLine, EntryNotes } from '@src/components/trip/DataLine.tsx';
 import { formatCost } from '@src/components/trip/expenses/helper.ts';
 import { BikeForm } from '@src/components/trip/transportation/BikeForm.tsx';
@@ -61,6 +62,7 @@ export const BikeData = ({
     <DataLine
       trip={trip}
       recordId={transportation.id}
+      badge={<BookingStatusBadge status={transportation.status} />}
       link={transportation.link}
       onDuplicate={onDuplicate}
       icon={<TypeIcon size={17} stroke={1.6} />}
@@ -87,7 +89,7 @@ export const BikeData = ({
           )}
         </>
       }
-      {...formatSpan(transportation.departureTime, transportation.arrivalTime, user)}
+      {...formatSpan(transportation.departureTime, transportation.arrivalTime, user, transportation.untimed)}
       fields={[
         { label: t('transportation_distance', 'Distance'), value: transportation.metadata.distance },
         { label: t('transportation_elevation_gain', 'Elevation Gain'), value: transportation.metadata.elevationGain },

@@ -3,6 +3,7 @@ package mcpserver
 import (
 	"backend/localtime"
 	"backend/tripdates"
+	"backend/untimed"
 	"context"
 	"fmt"
 	"slices"
@@ -256,16 +257,18 @@ func (t *tripCheck) overlaps() []Finding {
 		}
 	}
 
+	// Only what has a time can be at the same time as something else
+	timed := func(r *core.Record) bool { return !untimed.At(r, untimed.Start) && !untimed.At(r, untimed.End) }
 	events := []event{}
 	for _, r := range t.contents.transportations {
-		if departure, arrival := r.GetDateTime("departureTime"), r.GetDateTime("arrivalTime"); isJourney(r) && !departure.IsZero() && !arrival.IsZero() {
+		if departure, arrival := r.GetDateTime("departureTime"), r.GetDateTime("arrivalTime"); isJourney(r) && timed(r) && !departure.IsZero() && !arrival.IsZero() {
 			events = append(events, newEvent(r, journeyTitle(r), true, departure.Time(), arrival.Time(),
 				r.GetString("departureTimezone"), r.GetString("arrivalTimezone")))
 		}
 	}
 	for _, r := range t.contents.activities {
 		// A place added from the explorer has the trip's first day until someone plans it
-		if draft, _ := details(r)["isDraft"].(bool); !draft && !r.GetDateTime("startDate").IsZero() {
+		if draft, _ := details(r)["isDraft"].(bool); !draft && timed(r) && !r.GetDateTime("startDate").IsZero() {
 			events = append(events, newEvent(r, r.GetString("name"), false, r.GetDateTime("startDate").Time(), r.GetDateTime("endDate").Time(),
 				r.GetString("timezone"), r.GetString("timezone")))
 		}

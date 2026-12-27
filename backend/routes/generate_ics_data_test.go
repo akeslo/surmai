@@ -405,3 +405,67 @@ func TestCalendarShowsAParkedCarWhenItIsDroppedOffAndPickedUp(t *testing.T) {
 		t.Error("the parked car covers the days in between")
 	}
 }
+
+func TestCalendarShowsBookingsWithoutATimeAsDays(t *testing.T) {
+	app := testutil.NewApp(t)
+	owner := testutil.CreateUser(t, app, "owner@example.com")
+	trip := testutil.CreateTrip(t, app, owner, map[string]any{
+		"name": "Family", "startDate": "2026-06-01 00:00:00.000Z", "endDate": "2026-06-05 00:00:00.000Z",
+	})
+	testutil.CreateRecord(t, app, "lodgings", map[string]any{
+		"trip": trip.Id, "type": "home", "name": "With family", "address": "1 Shore Road", "metadata": place("America/New_York"),
+		"startDate": "2026-06-01 00:00:00.000Z", "endDate": "2026-06-04 00:00:00.000Z", "untimed": []string{"start", "end"},
+	})
+	testutil.CreateRecord(t, app, "activities", map[string]any{
+		"trip": trip.Id, "name": "Dinner", "address": "1 Shore Road", "metadata": place("America/New_York"),
+		"startDate": "2026-06-02 19:00:00.000Z", "endDate": "2026-06-02 00:00:00.000Z", "untimed": []string{"end"},
+	})
+
+	ics, _ := calendarFor(t, app, trip, owner)
+	for summary, times := range map[string][]string{
+		"Check-in: With family":  {"DTSTART;VALUE=DATE:20260601", "DTEND;VALUE=DATE:20260602"},
+		"Check-out: With family": {"DTSTART;VALUE=DATE:20260604", "DTEND;VALUE=DATE:20260605"},
+		"Dinner":                 {"DTSTART:20260602T230000Z", "DTEND:20260603T000000Z"},
+	} {
+		found := false
+		for _, event := range strings.Split(ics, "BEGIN:VEVENT") {
+			if !strings.Contains(event, "SUMMARY:"+summary) {
+				continue
+			}
+			found = true
+			for _, want := range times {
+				if !strings.Contains(event, want) {
+					t.Errorf("%s is missing %q\n%s", summary, want, event)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("no event %q", summary)
+		}
+	}
+}
+
+func TestCalendarSaysWhichBookingsArePending(t *testing.T) {
+	app := testutil.NewApp(t)
+	owner := testutil.CreateUser(t, app, "owner@example.com")
+	trip := testutil.CreateTrip(t, app, owner, map[string]any{
+		"name": "Coast", "startDate": "2026-06-01 00:00:00.000Z", "endDate": "2026-06-05 00:00:00.000Z",
+	})
+	for name, status := range map[string]string{"Tour": "pending", "Museum": "confirmed", "Walk": ""} {
+		testutil.CreateRecord(t, app, "activities", map[string]any{
+			"trip": trip.Id, "name": name, "address": "1 Shore Road", "startDate": "2026-06-02 10:00:00.000Z", "status": status,
+		})
+	}
+
+	ics, _ := calendarFor(t, app, trip, owner)
+	for name, want := range map[string]string{"Tour": "STATUS:TENTATIVE", "Museum": "STATUS:CONFIRMED", "Walk": ""} {
+		for _, event := range strings.Split(ics, "BEGIN:VEVENT") {
+			if !strings.Contains(event, "SUMMARY:"+name) {
+				continue
+			}
+			if want == "" && strings.Contains(event, "STATUS:") || !strings.Contains(event, want) {
+				t.Errorf("%s: expected status %q\n%s", name, want, event)
+			}
+		}
+	}
+}

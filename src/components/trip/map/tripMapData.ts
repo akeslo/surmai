@@ -1,3 +1,4 @@
+import type { BookingEnd } from '@src/lib/untimed.ts';
 import type { Activity, Lodging, Place, Transportation } from '@src/types/trips.ts';
 
 export type LatLng = [number, number];
@@ -15,6 +16,7 @@ export type TripMapEntry = {
   name: string;
   startTime?: string;
   endTime?: string;
+  untimed?: BookingEnd[];
 };
 
 export type TripMapMarker = TripMapEntry & {
@@ -104,6 +106,7 @@ const transportationMapData = (transportation: Transportation, data: TripMapData
     name: transportationName(transportation),
     startTime: transportation.departureTime,
     endTime: transportation.arrivalTime,
+    untimed: transportation.untimed,
   };
 
   if (SINGLE_PLACE_TRANSPORTATION.includes(transportation.type)) {
@@ -185,6 +188,7 @@ export const buildTripMapData = ({
         name: lodging.name,
         startTime: lodging.startDate,
         endTime: lodging.endDate,
+        untimed: lodging.untimed,
       },
       lodging.metadata?.place,
       data
@@ -200,6 +204,7 @@ export const buildTripMapData = ({
         name: activity.name,
         startTime: activity.startDate,
         endTime: activity.endDate,
+        untimed: activity.untimed,
       },
       activity.metadata?.place,
       data

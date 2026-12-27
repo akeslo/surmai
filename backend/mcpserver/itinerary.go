@@ -2,6 +2,7 @@ package mcpserver
 
 import (
 	"backend/tripdates"
+	"backend/untimed"
 	"context"
 	"fmt"
 	"sort"
@@ -39,11 +40,12 @@ type Day struct {
 
 // Entry is one thing happening on a day.
 type Entry struct {
-	Time   string `json:"time,omitempty" jsonschema:"HH:MM local time; absent for an entry that lasts the whole day, such as a night at a lodging"`
+	Time   string `json:"time,omitempty" jsonschema:"HH:MM local time; absent for an entry that lasts the whole day, such as a night at a lodging, and for one whose time is not known"`
 	Kind   string `json:"kind" jsonschema:"transportation, lodging or activity"`
 	Event  string `json:"event" jsonschema:"departure, arrival, in transit, check-in, check-out, stay or activity"`
 	Title  string `json:"title"`
 	Detail string `json:"detail,omitempty"`
+	Status string `json:"status,omitempty" jsonschema:"pending or confirmed; absent when nobody has said"`
 	Id     string `json:"id" jsonschema:"the id of the transportation, lodging or activity"`
 
 	at time.Time
@@ -211,15 +213,15 @@ func addTransportation(days *calendar, r *core.Record) {
 
 	if arrival.IsZero() || sameDay(departure.Time(), arrival.Time(), days.loc) {
 		title := fmt.Sprintf("%s from %s", capitalize(kind), route)
-		if !arrival.IsZero() {
+		if !arrival.IsZero() && !untimed.At(r, untimed.End) {
 			title += ", arriving " + arrival.Time().In(days.loc).Format("15:04")
 		}
-		days.add(departure.Time(), true, Entry{Kind: "transportation", Event: "departure", Title: title, Detail: detail, Id: r.Id})
+		days.add(departure.Time(), !untimed.At(r, untimed.Start), Entry{Kind: "transportation", Event: "departure", Title: title, Detail: detail, Id: r.Id, Status: r.GetString("status")})
 		return
 	}
 
-	days.add(departure.Time(), true, Entry{
-		Kind: "transportation", Event: "departure", Id: r.Id, Detail: detail,
+	days.add(departure.Time(), !untimed.At(r, untimed.Start), Entry{
+		Kind: "transportation", Event: "departure", Id: r.Id, Status: r.GetString("status"), Detail: detail,
 		Title: fmt.Sprintf("%s departs from %s", capitalize(kind), route),
 	})
 	// a long journey, such as a car rental, also covers the days in between
@@ -227,10 +229,10 @@ func addTransportation(days *calendar, r *core.Record) {
 		if sameDay(day, departure.Time(), days.loc) || sameDay(day, arrival.Time(), days.loc) {
 			return
 		}
-		days.add(day, false, Entry{Kind: "transportation", Event: "in transit", Id: r.Id, Title: fmt.Sprintf("%s from %s", capitalize(kind), route)})
+		days.add(day, false, Entry{Kind: "transportation", Event: "in transit", Id: r.Id, Status: r.GetString("status"), Title: fmt.Sprintf("%s from %s", capitalize(kind), route)})
 	})
-	days.add(arrival.Time(), true, Entry{
-		Kind: "transportation", Event: "arrival", Id: r.Id,
+	days.add(arrival.Time(), !untimed.At(r, untimed.End), Entry{
+		Kind: "transportation", Event: "arrival", Id: r.Id, Status: r.GetString("status"),
 		Title: fmt.Sprintf("%s arrives at %s", capitalize(kind), r.GetString("destination")),
 	})
 }
@@ -243,11 +245,11 @@ func addParking(days *calendar, r *core.Record, from time.Time, to types.DateTim
 	if place == "" {
 		place = r.GetString("origin")
 	}
-	days.add(from, true, Entry{
-		Kind: "transportation", Event: "departure", Id: r.Id, Title: "Park the car at " + place, Detail: summarizeDetails(values),
+	days.add(from, !untimed.At(r, untimed.Start), Entry{
+		Kind: "transportation", Event: "departure", Id: r.Id, Status: r.GetString("status"), Title: "Park the car at " + place, Detail: summarizeDetails(values),
 	})
 	if !to.IsZero() {
-		days.add(to.Time(), true, Entry{Kind: "transportation", Event: "arrival", Id: r.Id, Title: "Pick up the car at " + place})
+		days.add(to.Time(), !untimed.At(r, untimed.End), Entry{Kind: "transportation", Event: "arrival", Id: r.Id, Status: r.GetString("status"), Title: "Pick up the car at " + place})
 	}
 }
 
@@ -259,7 +261,7 @@ func addLodging(days *calendar, r *core.Record) {
 	name := r.GetString("name")
 	detail := placeDetail(r)
 
-	days.add(checkIn.Time(), true, Entry{Kind: "lodging", Event: "check-in", Title: "Check in at " + name, Detail: detail, Id: r.Id})
+	days.add(checkIn.Time(), !untimed.At(r, untimed.Start), Entry{Kind: "lodging", Event: "check-in", Title: "Check in at " + name, Detail: detail, Id: r.Id, Status: r.GetString("status")})
 	if checkOut.IsZero() || !checkOut.Time().After(checkIn.Time()) {
 		return
 	}
@@ -267,9 +269,9 @@ func addLodging(days *calendar, r *core.Record) {
 		if sameDay(day, checkIn.Time(), days.loc) || sameDay(day, checkOut.Time(), days.loc) {
 			return
 		}
-		days.add(day, false, Entry{Kind: "lodging", Event: "stay", Title: "Staying at " + name, Id: r.Id})
+		days.add(day, false, Entry{Kind: "lodging", Event: "stay", Title: "Staying at " + name, Id: r.Id, Status: r.GetString("status")})
 	})
-	days.add(checkOut.Time(), true, Entry{Kind: "lodging", Event: "check-out", Title: "Check out of " + name, Id: r.Id})
+	days.add(checkOut.Time(), !untimed.At(r, untimed.End), Entry{Kind: "lodging", Event: "check-out", Title: "Check out of " + name, Id: r.Id, Status: r.GetString("status")})
 }
 
 func addActivity(days *calendar, r *core.Record) {
@@ -279,13 +281,17 @@ func addActivity(days *calendar, r *core.Record) {
 	}
 	title := r.GetString("name")
 	if !end.IsZero() && end.Time().After(start.Time()) {
-		if sameDay(start.Time(), end.Time(), days.loc) {
+		if untimed.At(r, untimed.End) {
+			if !sameDay(start.Time(), end.Time(), days.loc) {
+				title += ", until " + localDate(end)
+			}
+		} else if sameDay(start.Time(), end.Time(), days.loc) {
 			title += ", until " + end.Time().In(days.loc).Format("15:04")
 		} else {
 			title += ", until " + end.Time().In(days.loc).Format(localLayout)
 		}
 	}
-	days.add(start.Time(), true, Entry{Kind: "activity", Event: "activity", Title: title, Detail: r.GetString("address"), Id: r.Id})
+	days.add(start.Time(), !untimed.At(r, untimed.Start), Entry{Kind: "activity", Event: "activity", Title: title, Detail: r.GetString("address"), Id: r.Id, Status: r.GetString("status")})
 }
 
 // summarizeDetails writes the most useful details of a journey on one line.

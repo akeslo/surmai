@@ -3,11 +3,12 @@ import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 
 import { useCurrentUser } from '@src/auth/useCurrentUser.ts';
+import { BookingStatusBadge } from '@src/components/trip/BookingStatus.tsx';
 import { ItineraryRow, MapsLink, MetaLine } from '@src/components/trip/itinerary/ItineraryRow.tsx';
 import { FlightStatusLine } from '@src/components/trip/transportation/FlightStatusLine.tsx';
 import { typeIcons } from '@src/components/trip/transportation/typeIcons.ts';
 import { TravellerBadges } from '@src/components/trip/TravellerBadges.tsx';
-import { formatTime } from '@src/lib/time.ts';
+import { bookingTime } from '@src/lib/untimed.ts';
 
 import type { Transportation, TravellerProfile } from '@src/types/trips.ts';
 import type { Dayjs } from 'dayjs';
@@ -38,7 +39,8 @@ export const TransportationLine = ({
       <>
         {leaves && (
           <ItineraryRow
-            time={formatTime(transportation.departureTime, user)}
+            badge={<BookingStatusBadge status={transportation.status} />}
+            time={bookingTime(transportation, 'start', user)}
             icon={<IconCar size={15} stroke={1.6} />}
             title={t('pickup_rental_car', 'Pickup rental car from {{ origin }}', { origin: company })}
             meta={
@@ -54,7 +56,8 @@ export const TransportationLine = ({
         )}
         {arrives && (
           <ItineraryRow
-            time={formatTime(transportation.arrivalTime, user)}
+            badge={<BookingStatusBadge status={transportation.status} />}
+            time={bookingTime(transportation, 'end', user)}
             icon={<IconCar size={15} stroke={1.6} />}
             title={t('return_rental_car', 'Return rental car to {{ destination }}', { destination: company })}
             meta={<MapsLink address={transportation.destination} />}
@@ -78,7 +81,8 @@ export const TransportationLine = ({
       <>
         {leaves && (
           <ItineraryRow
-            time={formatTime(transportation.departureTime, user)}
+            badge={<BookingStatusBadge status={transportation.status} />}
+            time={bookingTime(transportation, 'start', user)}
             icon={<IconParking size={15} stroke={1.6} />}
             title={t('park_car_at', 'Park the car at {{ place }}', { place })}
             meta={<MetaLine parts={[address, spot, code]} />}
@@ -87,7 +91,8 @@ export const TransportationLine = ({
         )}
         {arrives && (
           <ItineraryRow
-            time={formatTime(transportation.arrivalTime, user)}
+            badge={<BookingStatusBadge status={transportation.status} />}
+            time={bookingTime(transportation, 'end', user)}
             icon={<IconParking size={15} stroke={1.6} />}
             title={t('pick_up_parked_car', 'Pick up the car at {{ place }}', { place })}
             meta={<MetaLine parts={[address, spot, code]} />}
@@ -98,16 +103,17 @@ export const TransportationLine = ({
     );
   }
 
-  const arrival = arrives
-    ? t('itinerary_arrives', 'arrives {{time}}', { time: formatTime(transportation.arrivalTime, user) })
-    : undefined;
+  const arrivalTime = bookingTime(transportation, 'end', user);
+  const arrival =
+    arrives && arrivalTime ? t('itinerary_arrives', 'arrives {{time}}', { time: arrivalTime }) : undefined;
   return (
     <ItineraryRow
+      badge={<BookingStatusBadge status={transportation.status} />}
       time={
         leaves
-          ? formatTime(transportation.departureTime, user)
+          ? bookingTime(transportation, 'start', user)
           : arrives
-            ? formatTime(transportation.arrivalTime, user)
+            ? bookingTime(transportation, 'end', user)
             : undefined
       }
       icon={<TypeIcon size={15} stroke={1.6} />}

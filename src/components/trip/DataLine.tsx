@@ -34,6 +34,7 @@ export const DataLine = ({
   typeLabel,
   title,
   meta,
+  badge,
   when,
   whenMeta,
   fields = [],
@@ -54,6 +55,8 @@ export const DataLine = ({
   typeLabel: string;
   title: ReactNode;
   meta?: ReactNode;
+  /** How the booking stands, under the title */
+  badge?: ReactNode;
   when?: ReactNode;
   whenMeta?: ReactNode;
   fields?: EntryField[];
@@ -78,6 +81,7 @@ export const DataLine = ({
           <span>{title}</span>
         </div>
         {meta && <div className={classes.meta}>{meta}</div>}
+        {badge}
         {recordId && <NotSyncedBadge tripId={trip.id} recordId={recordId} />}
       </div>
       <div className={`${classes.when} surmai-numbers`}>

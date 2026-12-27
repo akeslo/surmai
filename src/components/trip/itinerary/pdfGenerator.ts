@@ -11,8 +11,9 @@ import {
   itineraryDays,
 } from '@src/components/trip/itinerary/helper.ts';
 import { dayString } from '@src/lib/localTime.ts';
-import { countNights, formatTime } from '@src/lib/time.ts';
+import { countNights } from '@src/lib/time.ts';
 import { formatTripDates, tripDays } from '@src/lib/tripPhase.ts';
+import { bookingTime } from '@src/lib/untimed.ts';
 
 import type { ItineraryDay } from '@src/components/trip/itinerary/helper.ts';
 import type { User } from '@src/types/auth.ts';
@@ -85,6 +86,9 @@ const travellerNames = (ids: string[] | undefined, tripTravellers: TravellerProf
 const cost = (value?: { value?: number; currency?: string }) =>
   value?.value ? `${t('cost', 'Cost')} ${formatCost(value)}` : '';
 
+/** How a booking stands, on the first of its rows; a confirmed one goes without saying. */
+const pending = (status?: string) => status === 'pending' && t('booking_pending', 'Pending');
+
 const sameDay = (date: string | undefined, day: Dayjs) => !!date && dayjs(date).startOf('day').isSame(day, 'day');
 
 /** The rows one entry makes on a day, worded as on the Itinerary tab. */
@@ -100,6 +104,7 @@ const rowsFor = (
     const leaves = sameDay(transportation.departureTime, day);
     const arrives = sameDay(transportation.arrivalTime, day);
     const travellers = travellerNames(transportation.travellers, tripTravellers);
+    const arrivalTime = bookingTime(transportation, 'end', user);
 
     if (transportation.type === 'rental_car') {
       const company = getName(metadata.rentalCompany) || t('unknown', 'Unknown');
@@ -108,18 +113,18 @@ const rowsFor = (
       const rows: Row[] = [];
       if (leaves) {
         rows.push({
-          time: formatTime(transportation.departureTime, user),
+          time: bookingTime(transportation, 'start', user),
           type,
           tone,
           title: t('pickup_rental_car', 'Pickup rental car from {{ origin }}', { origin: company }),
-          meta: [getName(transportation.origin), metadata.confirmationCode, cost(transportation.cost)],
+          meta: [pending(transportation.status), getName(transportation.origin), metadata.confirmationCode, cost(transportation.cost)],
           travellers,
           notes: metadata.notes,
         });
       }
       if (arrives) {
         rows.push({
-          time: formatTime(transportation.arrivalTime, user),
+          time: arrivalTime,
           type,
           tone,
           title: t('return_rental_car', 'Return rental car to {{ destination }}', { destination: company }),
@@ -147,16 +152,16 @@ const rowsFor = (
       if (leaves) {
         rows.push({
           ...row,
-          time: formatTime(transportation.departureTime, user),
+          time: bookingTime(transportation, 'start', user),
           title: t('park_car_at', 'Park the car at {{ place }}', { place }),
-          meta: [...row.meta, cost(transportation.cost)],
+          meta: [pending(transportation.status), ...row.meta, cost(transportation.cost)],
           notes: metadata.notes,
         });
       }
       if (arrives) {
         rows.push({
           ...row,
-          time: formatTime(transportation.arrivalTime, user),
+          time: arrivalTime,
           title: t('pick_up_parked_car', 'Pick up the car at {{ place }}', { place }),
         });
       }
@@ -166,9 +171,9 @@ const rowsFor = (
     return [
       {
         time: leaves
-          ? formatTime(transportation.departureTime, user)
+          ? bookingTime(transportation, 'start', user)
           : arrives
-            ? formatTime(transportation.arrivalTime, user)
+            ? arrivalTime
             : undefined,
         type: t(`transportation_${transportation.type}`, transportation.type),
         tone: TONES.transportation,
@@ -177,14 +182,12 @@ const rowsFor = (
           destination: getName(transportation.destination),
         }),
         meta: [
+          leaves && pending(transportation.status),
           leaves && arrives
-            ? t('itinerary_arrives', 'arrives {{time}}', { time: formatTime(transportation.arrivalTime, user) })
+            ? arrivalTime && t('itinerary_arrives', 'arrives {{time}}', { time: arrivalTime })
             : leaves
               ? t('itinerary_arrives', 'arrives {{time}}', {
-                  time:
-                    dayjs(transportation.arrivalTime).format('ddd ll') +
-                    ' ' +
-                    formatTime(transportation.arrivalTime, user),
+                  time: [dayjs(transportation.arrivalTime).format('ddd ll'), arrivalTime].filter(Boolean).join(' '),
                 })
               : '',
           leaves ? getName(metadata.provider) : '',
@@ -211,9 +214,9 @@ const rowsFor = (
     return [
       {
         time: checkIn
-          ? formatTime(lodging.startDate, user)
+          ? bookingTime(lodging, 'start', user)
           : checkOut
-            ? formatTime(lodging.endDate, user)
+            ? bookingTime(lodging, 'end', user)
             : t('itinerary_night', 'Night'),
         type: t(`lodging_${lodging.type}`, t('expense_category_lodging', 'Lodging')),
         tone: TONES.lodging,
@@ -223,6 +226,7 @@ const rowsFor = (
             ? t('check_out_from', 'Check-Out from {{name }}', { name: lodging.name?.trim() })
             : t('stay_at', 'Stay at {{ name }}', { name: lodging.name?.trim() }),
         meta: [
+          checkIn && pending(lodging.status),
           lodging.address,
           checkIn && nights > 0 ? t('trip_nights', '{{count}} nights', { count: nights }) : '',
           !checkIn && !checkOut && nights > 0
@@ -242,18 +246,17 @@ const rowsFor = (
   const activity = line as Activity;
   const startsToday = sameDay(activity.startDate, day);
   const endsToday = sameDay(activity.endDate, day);
+  const until = bookingTime(activity, 'end', user);
   return [
     {
-      time: startsToday ? formatTime(activity.startDate, user) : undefined,
+      time: startsToday ? bookingTime(activity, 'start', user) : undefined,
       type: t('activity_label', 'Activity'),
       tone: TONES.activity,
       title: activity.name,
       meta: [
-        activity.metadata?.isDraft ? t('activity_draft', 'Draft') : '',
+        activity.metadata?.isDraft ? t('activity_draft', 'Draft') : pending(activity.status),
         activity.address,
-        endsToday && activity.endDate
-          ? t('itinerary_until', 'until {{time}}', { time: formatTime(activity.endDate, user) })
-          : '',
+        endsToday && until ? t('itinerary_until', 'until {{time}}', { time: until }) : '',
         startsToday && activity.confirmationCode
           ? `${t('transportation_confirmation_code', 'Confirmation Code')} ${activity.confirmationCode}`
           : '',
