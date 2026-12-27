@@ -713,3 +713,32 @@ func TestExportKeepsDaysAndZones(t *testing.T) {
 		t.Errorf("activity zone = %q from %s", activities[0].GetString("timezone"), activities[0].GetString("timezoneSource"))
 	}
 }
+
+// That a booking has no time travels with the archive.
+func TestExportKeepsBookingsWithoutATime(t *testing.T) {
+	source := testutil.NewApp(t)
+	owner := testutil.CreateUser(t, source, "owner@example.com")
+	trip := testutil.CreateTrip(t, source, owner, nil)
+	for collection, fields := range map[string]map[string]any{
+		"transportations": {"type": "car", "origin": "Paris", "destination": "Nice", "departureTime": "2026-06-02 00:00:00.000Z", "arrivalTime": "2026-06-02 18:00:00.000Z"},
+		"lodgings":        {"type": "home", "name": "With family", "address": "1 Shore Road", "startDate": "2026-06-02 00:00:00.000Z", "endDate": "2026-06-04 11:00:00.000Z"},
+		"activities":      {"name": "Beach", "address": "1 Shore Road", "startDate": "2026-06-03 00:00:00.000Z"},
+	} {
+		fields["trip"], fields["untimed"] = trip.Id, "start"
+		testutil.CreateRecord(t, source, collection, fields)
+	}
+	archive := exportArchive(t, source, trip, owner)
+
+	target := testutil.NewApp(t)
+	recipient := testutil.CreateUser(t, target, "recipient@example.com")
+	newTripId, err := tripzip.ImportZip(target, archive, recipient.Id)
+	if err != nil {
+		t.Fatalf("import failed: %v", err)
+	}
+	for _, collection := range []string{"transportations", "lodgings", "activities"} {
+		records := findByTrip(t, target, collection, newTripId)
+		if len(records) != 1 || !strings.Contains(strings.Join(records[0].GetStringSlice("untimed"), ","), "start") {
+			t.Errorf("%s: untimed did not survive the round trip", collection)
+		}
+	}
+}
