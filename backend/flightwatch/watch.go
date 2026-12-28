@@ -2,9 +2,11 @@ package flightwatch
 
 import (
 	"backend/access"
+	"backend/flights"
 	"backend/notices"
 	"backend/settings"
 	"cmp"
+	"errors"
 	"slices"
 	"strings"
 	"sync"
@@ -46,11 +48,12 @@ func Run(app core.App, clock func() time.Time) {
 	}
 	defer running.Unlock()
 
+	now := clock()
+	// Also once flights are no longer followed: it came from the provider
+	forgetOld(app, now)
 	if !settings.FlightAlertsOn(app) {
 		return
 	}
-	now := clock()
-	forgetOld(app, now)
 
 	flying, err := around(app, now)
 	if err != nil {
@@ -119,22 +122,26 @@ func follow(app core.App, each followed, clock func() time.Time, asked *bool) bo
 		return true
 	}
 
-	if _, kept := recent(each.booking, now, Every); !kept {
-		config, provider := settings.FetchFlightStatusProvider(app)
-		if provider == nil {
-			return false
-		}
-		if limit := settings.MonthlyLookups(config); settings.FlightLookups(app, now) >= limit {
-			logger.Warn("Flights are no longer followed this month: the limit on lookups is reached", "limit", limit)
-			return false
-		}
+	config, provider := settings.FetchFlightStatusProvider(app)
+	if provider == nil {
+		return false
+	}
+	if last := answersOf(each.booking, config.ApiKey); last.asked.IsZero() || now.Sub(last.asked) >= Every {
 		if *asked {
 			time.Sleep(between)
 			now = clock()
 		}
 		*asked = true
 	}
-	status, err := Look(app, each.booking, now, Every)
+	status, err := paidLook(app, each.booking, config, provider, now, Every)
+	switch {
+	case errors.Is(err, flights.ErrBudgetSpent):
+		logger.Warn("Flights are no longer followed this month: the budget for lookups is spent")
+		return false
+	case flights.NotAsked(err):
+		// It stays due, and the next run tries again
+		return false
+	}
 
 	kind := ""
 	if err != nil {

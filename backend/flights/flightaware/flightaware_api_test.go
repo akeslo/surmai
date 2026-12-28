@@ -299,3 +299,140 @@ func TestGetFlightStatusPicksTheBookedLeg(t *testing.T) {
 		t.Error("found a flight from an airport the number does not leave")
 	}
 }
+
+// fakeMeter allows everything until it is told not to.
+type fakeMeter struct {
+	spent   []flights.Price
+	refuses error
+	wait    time.Duration
+	refused int
+}
+
+func (meter *fakeMeter) Spend(_ *flights.FlightInfoProviderConfig, price flights.Price, _ time.Time) error {
+	if meter.refuses != nil {
+		return meter.refuses
+	}
+	meter.spent = append(meter.spent, price)
+	return nil
+}
+
+func (meter *fakeMeter) Refused(wait time.Duration, _ time.Time) {
+	meter.refused, meter.wait = meter.refused+1, wait
+}
+
+func TestGetFlightPosition(t *testing.T) {
+	var path string
+	server := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		path = r.URL.EscapedPath()
+		_, _ = w.Write([]byte(`{"fa_flight_id": "TST1-1-airline-1", "actual_off": "2026-06-01T22:20:00Z", "actual_on": null,
+		  "last_position": {"altitude": 350, "groundspeed": 451, "heading": 62, "latitude": 45.5, "longitude": -40.25,
+		  "timestamp": "2026-06-02T01:00:00Z", "update_type": "P"}}`))
+	})
+	provider := flightaware.FlightAware{BaseURL: server.URL}
+	answer, err := provider.GetFlightPosition("TST1-1/x", &flights.FlightInfoProviderConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if path != "/flights/TST1-1%2Fx/position" {
+		t.Errorf("asked for %s", path)
+	}
+	want := flights.Position{Point: flights.Point{Latitude: 45.5, Longitude: -40.25}, AltitudeFeet: 35000, SpeedKnots: 451,
+		Heading: 62, SeenAt: time.Date(2026, 6, 2, 1, 0, 0, 0, time.UTC), Projected: true}
+	if answer.Position == nil || *answer.Position != want || answer.Landed != nil {
+		t.Errorf("answer = %+v, position %+v", answer, answer.Position)
+	}
+}
+
+func TestGetFlightPositionWithoutOne(t *testing.T) {
+	server := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"actual_on": "2026-06-02T05:00:00Z", "last_position": null}`))
+	})
+	answer, err := flightaware.FlightAware{BaseURL: server.URL}.GetFlightPosition("a", &flights.FlightInfoProviderConfig{})
+	if err != nil || answer.Position != nil || answer.Landed == nil {
+		t.Errorf("answer = %+v, %v", answer, err)
+	}
+}
+
+// Every kind of request is counted at its price before it is made, and none is
+// made that may not be.
+func TestEveryRequestIsMetered(t *testing.T) {
+	calls := 0
+	server := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		_, _ = w.Write([]byte(`{}`))
+	})
+	provider := flightaware.FlightAware{BaseURL: server.URL}
+	meter := &fakeMeter{}
+	config := &flights.FlightInfoProviderConfig{ApiKey: "k", Meter: meter}
+	ask := func() []error {
+		_, route := provider.GetFlightRoute("AA100", config, testutil.TimezoneFinder())
+		_, status := provider.GetFlightStatus(aa100(1), config)
+		_, position := provider.GetFlightPosition("a", config)
+		return []error{route, status, position}
+	}
+	ask()
+	if got := fmt.Sprint(meter.spent); got != "[5 5 10]" || calls != 3 {
+		t.Errorf("counted %s for %d requests", got, calls)
+	}
+	meter.refuses = flights.ErrBudgetSpent
+	for _, err := range ask() {
+		if !flights.NotAsked(err) {
+			t.Errorf("err = %v", err)
+		}
+	}
+	meter.refuses, config.ApiKey = nil, " "
+	for _, err := range ask() {
+		if !flights.NotAsked(err) {
+			t.Errorf("without a key: err = %v", err)
+		}
+	}
+	if calls != 3 || len(meter.spent) != 3 {
+		t.Errorf("%d requests, %d counted, want 3", calls, len(meter.spent))
+	}
+}
+
+func TestTooManyRequests(t *testing.T) {
+	server := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Retry-After", "90")
+		w.WriteHeader(http.StatusTooManyRequests)
+	})
+	meter := &fakeMeter{}
+	_, err := flightaware.FlightAware{BaseURL: server.URL}.GetFlightStatus(aa100(1), &flights.FlightInfoProviderConfig{ApiKey: "k", Meter: meter})
+	if !flights.NotAsked(err) || meter.refused != 1 || meter.wait != 90*time.Second {
+		t.Errorf("err = %v, meter %+v", err, meter)
+	}
+}
+
+// Errors end up in the log.
+func TestErrorsCarryNeitherTheKeyNorTheAnswer(t *testing.T) {
+	const key = "very-secret-key"
+	answer := func(status int) string {
+		return serve(t, func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte(`"the key ` + r.Header.Get("x-apikey") + ` is no good`))
+		}).URL
+	}
+	for _, base := range []string{answer(401), answer(500), answer(200), "http://127.0.0.1:1", "::bad"} {
+		for _, apiKey := range []string{key, key + "\n"} {
+			provider, config := flightaware.FlightAware{BaseURL: base}, &flights.FlightInfoProviderConfig{ApiKey: apiKey}
+			_, status := provider.GetFlightStatus(aa100(1), config)
+			_, position := provider.GetFlightPosition("a", config)
+			_, route := provider.GetFlightRoute("AA100", config, testutil.TimezoneFinder())
+			for _, err := range []error{status, position, route} {
+				if err == nil || strings.Contains(err.Error(), "secret") || strings.Contains(err.Error(), "no good") {
+					t.Errorf("%s: err = %v", base, err)
+				}
+			}
+		}
+	}
+}
+
+// A flight number typed by someone cannot ask for more pages, which cost more.
+func TestAFlightNumberCannotChangeTheRequest(t *testing.T) {
+	server := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.RawQuery != "ident_type=designator" {
+			t.Errorf("query = %s", r.URL.RawQuery)
+		}
+	})
+	_, _ = flightaware.FlightAware{BaseURL: server.URL}.GetFlightRoute("AA1?max_pages=40&x=", &flights.FlightInfoProviderConfig{}, testutil.TimezoneFinder())
+}

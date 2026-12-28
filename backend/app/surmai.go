@@ -11,6 +11,7 @@ import (
 	"backend/offlinemap"
 	"backend/passports"
 	R "backend/routes"
+	"backend/settings"
 	"backend/timezones"
 	"backend/travellers"
 	"backend/tripdates"
@@ -233,6 +234,7 @@ func (surmai *SurmaiApp) RegisterEventHooks(app core.App) {
 
 	app.OnRecordUpdateRequest("traveller_profiles").BindFunc(hooks.RestrictManagersUpdate)
 	app.OnRecordEnrich("traveller_profiles").BindFunc(hooks.EnrichTravellerProfileManagers)
+	settings.BindHooks(app)
 	passports.BindHooks(app)
 	travellers.BindHooks(app)
 }

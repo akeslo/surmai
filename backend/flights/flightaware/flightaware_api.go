@@ -3,13 +3,10 @@ package flightaware
 import (
 	"backend/flights"
 	"backend/types"
-	"backend/useragent"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
-	"net/url"
+	neturl "net/url"
 	"strings"
 	"time"
 
@@ -107,41 +104,12 @@ const DefaultBaseURL = "https://aeroapi.flightaware.com/aeroapi"
 
 func (fa FlightAware) GetFlightRoute(flightNumber string, config *flights.FlightInfoProviderConfig, tzf tzf.F) (*flights.FlightRoute, error) {
 	// Construct the API URL with the flight number
-	url := fmt.Sprintf("%s/flights/%s?ident_type=designator", flights.BaseURL(fa.BaseURL, DefaultBaseURL), flightNumber)
+	url := fmt.Sprintf("%s/flights/%s?ident_type=designator", flights.BaseURL(fa.BaseURL, DefaultBaseURL), neturl.PathEscape(flightNumber))
 
-	client := flights.Client(fa.Client)
-	req, err := http.NewRequest("GET", url, nil)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create request: %v", err)
-	}
-
-	// Add the API key to the request headers
-	req.Header.Add("x-apikey", config.ApiKey)
-	useragent.Apply(req)
-
-	// Send the request
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("failed to connect to FlightAware API: %v", err)
-	}
-	defer resp.Body.Close()
-
-	// Read the response body
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read response from FlightAware API: %v", err)
-	}
-
-	// Check if the response status code is not successful
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("FlightAware API returned error: %s (status code: %d)", string(body), resp.StatusCode)
-	}
-
-	// Parse the JSON response
 	var result FlightAwareResponse
-	err = json.Unmarshal(body, &result)
+	err := fa.get(url, flights.StatusPrice, config, &result)
 	if err != nil {
-		return nil, fmt.Errorf("failed to parse FlightAware API response: %v", err)
+		return nil, err
 	}
 
 	// Check if there are any flights in the response
@@ -231,36 +199,15 @@ func (fa FlightAware) GetFlightRoute(flightNumber string, config *flights.Flight
 func (fa FlightAware) GetFlightStatus(leg flights.Leg, config *flights.FlightInfoProviderConfig) (*flights.FlightStatus, error) {
 	date := time.Date(leg.Departure.Year(), leg.Departure.Month(), leg.Departure.Day(), 0, 0, 0, 0, time.UTC)
 	// A window wide enough for a local day anywhere; the right one is picked below
-	query := url.Values{}
+	query := neturl.Values{}
 	query.Set("ident_type", "designator")
 	query.Set("start", date.Add(-14*time.Hour).Format(time.RFC3339))
 	query.Set("end", date.Add(38*time.Hour).Format(time.RFC3339))
-	address := fmt.Sprintf("%s/flights/%s?%s", flights.BaseURL(fa.BaseURL, DefaultBaseURL), url.PathEscape(leg.FlightNumber), query.Encode())
-
-	req, err := http.NewRequest("GET", address, nil)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create request: %v", err)
-	}
-	req.Header.Add("x-apikey", config.ApiKey)
-	useragent.Apply(req)
-
-	resp, err := flights.Client(fa.Client).Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("failed to connect to FlightAware API: %v", err)
-	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read response from FlightAware API: %v", err)
-	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("FlightAware API returned error: %s (status code: %d)", string(body), resp.StatusCode)
-	}
+	address := fmt.Sprintf("%s/flights/%s?%s", flights.BaseURL(fa.BaseURL, DefaultBaseURL), neturl.PathEscape(leg.FlightNumber), query.Encode())
 
 	var result FlightAwareResponse
-	if err := json.Unmarshal(body, &result); err != nil {
-		return nil, fmt.Errorf("failed to parse FlightAware API response: %v", err)
+	if err := fa.get(address, flights.StatusPrice, config, &result); err != nil {
+		return nil, err
 	}
 
 	flight := pickLeg(result.Flights, leg)
@@ -363,7 +310,11 @@ func statusOf(flight Flight) *flights.FlightStatus {
 		EstimatedArrival:      parseTime(flight.EstimatedIn),
 		ActualArrival:         firstTime(flight.ActualIn, flight.ActualOn),
 		CheckedAt:             time.Now().UTC(),
+		Source:                "FlightAware",
+		FlightID:              flight.FaFlightId,
 	}
+	status.InTheAir = !flight.Cancelled && parseTime(flight.ActualOff) != nil &&
+		parseTime(flight.ActualOn) == nil && parseTime(flight.ActualIn) == nil
 
 	switch {
 	case flight.Cancelled:

@@ -29,8 +29,17 @@ type FlightInfoProviderConfig struct {
 	BaseUrl string `json:"baseUrl"`
 
 	// Alerts tells people about changes to their flights, which takes lookups
-	// nobody asked for. MonthlyLookups ends that for the month; 0 means the
-	// default.
-	Alerts         bool `json:"alerts"`
-	MonthlyLookups int  `json:"monthlyLookups"`
+	// nobody asked for.
+	Alerts bool `json:"alerts"`
+
+	// MonthlyBudget is how many US dollars of paid lookups may be made in a
+	// month, whoever they are for. Not set means the default, 0 none at all.
+	// MonthlyLookups is what it was before: a number of status lookups.
+	MonthlyBudget  *float64 `json:"monthlyBudget,omitempty"`
+	MonthlyLookups int      `json:"monthlyLookups"`
+
+	// Meter is asked before every paid request. It is set with the provider.
+	Meter Meter `json:"-"`
+	// Now is the time to count a request at; nil means the clock.
+	Now func() time.Time `json:"-"`
 }

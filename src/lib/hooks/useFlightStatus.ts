@@ -31,8 +31,15 @@ export const mayBeFlightDay = (
   return leaves <= tomorrow && lands >= yesterday;
 };
 
-const refreshEvery = (status: FlightStatus | null | undefined) =>
-  status?.estimated && status.status !== 'landed' ? FLIGHT_POSITION_REFRESH : FLIGHT_STATUS_REFRESH;
+/** The same for a flight in the air whose position has a price: the server asks for it no more often. */
+export const FLIGHT_PAID_POSITION_REFRESH = 5 * 60 * 1000;
+
+const refreshEvery = (status: FlightStatus | null | undefined) => {
+  if (status?.estimated && status.status !== 'landed') return FLIGHT_POSITION_REFRESH;
+  return status?.status === 'departed' || status?.status === 'diverted'
+    ? FLIGHT_PAID_POSITION_REFRESH
+    : FLIGHT_STATUS_REFRESH;
+};
 
 /** The live status of a flight on the days it flies, kept fresh while it shows. */
 export const useFlightStatus = (transportation: Transportation) => {

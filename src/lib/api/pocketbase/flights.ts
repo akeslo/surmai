@@ -36,6 +36,8 @@ export type FlightPosition = {
   speedKnots: number;
   heading: number;
   seenAt: string;
+  /** Nobody heard it there: the provider worked it out from the course */
+  projected?: boolean;
 };
 
 /** Where a flight stands on the day it flies, from the flight provider. Times are UTC. */
@@ -58,9 +60,11 @@ export type FlightStatus = {
   position?: FlightPosition;
   /** Worked out from where the aircraft is; no airline or airport said it */
   estimated?: boolean;
-  /** Who to credit for the position */
+  /** Who to credit */
   source?: string;
   checkedAt: string;
+  /** The provider has no answer now: this is what it said at checkedAt, or nothing when unknown */
+  noLiveData?: boolean;
 };
 
 /**

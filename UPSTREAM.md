@@ -24,6 +24,7 @@ It is based on **v0.7.1**.
 | `feat/day-routes`           | The way and travel time between the stops of a day, from an OSRM server           | place-search         | `1799500000` |
 | `feat/offline-map`          | A map of the trip's area to keep on a device, cut out of a PMTiles archive        | day-routes           | `1799600000` |
 | `feat/mcp-planning`         | The fields of the features above in the MCP tools, and `find_place`               | offline-map          |              |
+| `feat/flightaware-position` | FlightAware also gives the position, within a monthly budget in dollars           | mcp-planning         |              |
 
 The place search, the routes and the offline maps ask servers on the internet. They are off until an administrator turns
 them on under **Site Settings**, **Maps**, where another server can be named. `backend/useragent` names this fork to them.
@@ -46,7 +47,7 @@ can be offered upstream as they are.
    well, drop that feature and move its data over in a new migration.
 2. Rebase each branch onto the new tag, in the order of the table:
    `git rebase --onto vNEW v0.7.1 feat/parked-car`. For `feat/booking-status` rebase onto the new
-   `feat/untimed-bookings`. The last four are one stack on top of `kes`: rebase them after step 3 and merge them last.
+   `feat/untimed-bookings`. The last five are one stack on top of `kes`: rebase them after step 3 and merge them last.
 3. Make `kes` again: `git checkout -B kes vNEW`, then `git merge --no-ff` each branch in the order of the table. With
    `git config rerere.enabled true` git resolves the conflicts it has seen before. The tests in
    `backend/mcpserver/tools_test.go` and `backend/routes/generate_ics_data_test.go` conflict because several branches

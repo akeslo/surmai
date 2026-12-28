@@ -42,6 +42,7 @@ export const FlightStatusLine = ({
   const airborne = status.status === 'departed' || status.status === 'landed' || status.status === 'diverted';
   const badge = statusBadge(t, status);
   const source = positionSource(status);
+  const checkedAt = dayjs(status.checkedAt).format(timeFormat);
 
   const parts = airborne
     ? [
@@ -91,11 +92,15 @@ export const FlightStatusLine = ({
         </span>
       ))}
       <span className={classes.muted}>
-        {t('flight_status_checked', 'as of {{time}}', { time: dayjs(status.checkedAt).format(timeFormat) })}
+        {!status.noLiveData
+          ? t('flight_status_checked', 'as of {{time}}', { time: checkedAt })
+          : status.status !== 'unknown' &&
+            t('flight_status_last_known', 'No live data, last known at {{time}}', { time: checkedAt })}
         {source && (
           <>
             {' · '}
-            {t('flight_position_estimated', 'estimated from')} {source.name}
+            {status.estimated && `${t('flight_position_estimated', 'estimated from')} `}
+            {source.name}
           </>
         )}
       </span>

@@ -53,17 +53,27 @@ This is **off** by default, because it uses paid lookups. To turn it on, you nee
 [FlightAware AeroAPI](https://www.flightaware.com/commercial/aeroapi/) key:
 
 1. In **Site Settings → Flights**, choose flightaware.com as the flight provider and enter the key.
-2. Turn on **Tell people when their flight changes**, and set how many lookups a month it may use.
+2. Turn on **Tell people when their flight changes** and set the **Budget a month**.
 3. In **Site Settings → Notifications**, turn on **Notifications on phones and computers**.
 
 Surmai looks a flight up every hour from 24 hours before it leaves, every 10 minutes in the last 4 hours, and a few
 times around its landing. That is about 40 lookups for a flight on time, and more for one that is late. People on the
 same flight share them. Flights are only followed for people who get flight notifications on at least one device.
 
-**Lookups a month** counts these and the ones Surmai makes when someone opens a trip on the day of a flight. When the
-month reaches the number, Surmai stops following flights until the next month, and says so in the server's log. The trip
-page still shows the status of a flight. Check FlightAware's pricing for what a lookup costs, and set a budget there as
-well: Surmai only knows its own lookups.
+On a trip page, a flight in the air also shows its position. Surmai asks for that at most every 5 minutes, and only
+while someone has the trip open.
+
+**Budget a month** covers every request to FlightAware: these, the ones for trip pages, and the airports of a flight
+number typed into a form. A status or a route counts as $0.005 and a position as $0.01, the prices of December 2026. When
+the next request would go over the budget, Surmai makes none until the next month (UTC) and says so in the server's log.
+The default is $4. Set a budget at FlightAware as well: Surmai only knows its own requests. It makes no more than 10 a
+minute, and waits when FlightAware says that there were too many.
+
+While FlightAware is the provider, everything about a flight comes from it, with no other source mixed in: the terms of
+its personal license forbid that. When it has no answer, the trip shows the last known status with its time. Its answers
+are kept in memory for up to 48 hours. What people were told about a flight, such as its gate, is kept for 14 days.
+
+The key stays on the server: no browser gets it back, not even the administrator's.
 
 FlightAware gets the flight number and the date, not who is on the flight.
 

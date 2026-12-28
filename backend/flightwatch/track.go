@@ -21,8 +21,9 @@ func Track(app core.App, clock func() time.Time) {
 	}
 	defer tracking.Unlock()
 
-	_, provider := settings.FetchFlightStatusProvider(app)
-	if _, tracks := provider.(flights.Tracker); !tracks {
+	config, provider := settings.FetchFlightStatusProvider(app)
+	tracker, tracks := provider.(flights.Tracker)
+	if !tracks {
 		return
 	}
 	flying, err := around(app, clock())
@@ -35,7 +36,7 @@ func Track(app core.App, clock func() time.Time) {
 		// The same flight on two trips is one flight
 		if key := each.booking.key(); !seen[key] {
 			seen[key] = true
-			_, _ = Look(app, each.booking, clock(), ShowFor)
+			_, _ = track(app, each.booking, config, tracker, clock())
 		}
 	}
 }

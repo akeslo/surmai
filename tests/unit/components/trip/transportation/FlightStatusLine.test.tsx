@@ -134,6 +134,29 @@ describe('FlightStatusLine', () => {
     expect(screen.queryByText('Gate B12')).not.toBeInTheDocument();
   });
 
+  it('credits FlightAware for its data', async () => {
+    vi.mocked(api.getFlightStatus).mockResolvedValue(status({ source: 'FlightAware' }));
+    renderLine(flight());
+
+    expect(await screen.findByText('On time')).toBeInTheDocument();
+    expect(screen.getByText(/as of .* · FlightAware/)).toBeInTheDocument();
+    expect(screen.queryByText(/estimated from/)).not.toBeInTheDocument();
+  });
+
+  it('keeps the last known status with its time when there is no live data', async () => {
+    vi.mocked(api.getFlightStatus).mockResolvedValue(status({ departureGate: 'B12', noLiveData: true }));
+    const { unmount } = renderLine(flight());
+    const at = dayjs(`${today}T12:04:00Z`).format('HH:mm');
+    expect(await screen.findByText(`No live data, last known at ${at}`)).toBeInTheDocument();
+    expect(screen.getByText('Gate B12')).toBeInTheDocument();
+    unmount();
+
+    vi.mocked(api.getFlightStatus).mockResolvedValue(status({ status: 'unknown', noLiveData: true }));
+    renderLine(flight());
+    expect(await screen.findByText('No live data')).toBeInTheDocument();
+    expect(screen.queryByText(/last known|as of/)).not.toBeInTheDocument();
+  });
+
   it('shows nothing when there is no status', async () => {
     vi.mocked(api.getFlightStatus).mockResolvedValue(null);
     renderLine(flight());

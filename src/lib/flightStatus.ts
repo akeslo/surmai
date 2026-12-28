@@ -28,6 +28,9 @@ export const statusBadge = (t: TFunction, status: FlightStatus) => {
           }
         : { color: 'blue', label: t('flight_status_departed', 'In the air') };
     case 'unknown':
+      if (status.noLiveData) {
+        return { color: 'gray', label: t('flight_no_live_data', 'No live data') };
+      }
       return { color: 'gray', label: t('flight_status_unknown', 'No live signal') };
     default:
       // Someone who only hears the aircraft cannot promise that it is on time
@@ -43,8 +46,12 @@ export const statusBadge = (t: TFunction, status: FlightStatus) => {
   }
 };
 
-const SOURCES: Record<string, string> = { 'adsb.lol': 'https://www.adsb.lol', 'adsb.fi': 'https://adsb.fi' };
+const SOURCES: Record<string, string> = {
+  'adsb.lol': 'https://www.adsb.lol',
+  'adsb.fi': 'https://adsb.fi',
+  FlightAware: 'https://www.flightaware.com',
+};
 
-/** Who gave the position of a flight's aircraft, to credit them. */
+/** Who said where a flight stands, to credit them. */
 export const positionSource = (status: Pick<FlightStatus, 'source'>) =>
   status.source && SOURCES[status.source] ? { name: status.source, url: SOURCES[status.source] } : undefined;
