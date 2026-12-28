@@ -192,7 +192,10 @@ describe('downloadItinerary', () => {
     const ada = { id: 'tp-1', legalName: 'Ada Lovelace' } as unknown as TravellerProfile;
     downloadItinerary(trip, [], [], [], undefined, [ada], list as unknown as TripListItem[]);
 
-    expect(JSON.stringify(items()).match(/ada lovelace/gi)).toHaveLength(1);
+    const printed = JSON.stringify(items());
+    expect(printed).toContain('Hat');
+    expect(printed).toContain('Ada Lovelace');
+    expect(printed).not.toContain('ada lovelace');
   });
 
   it('numbers the pages and names the trip on every page after the first', () => {
