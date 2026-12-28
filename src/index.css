@@ -47,6 +47,8 @@
 :root {
   --surmai-text-base: 100%;
   --surmai-text-scale: 1;
+  /* A pixel at the reader's text size: a design in pixels times this follows it */
+  --surmai-px: calc(1rem / 16);
   font-size: calc(var(--surmai-text-base) * var(--surmai-text-scale));
 }
 
@@ -54,6 +56,7 @@
 @media (max-width: $mantine-breakpoint-sm), (pointer: coarse) {
   :root {
     --surmai-text-base: 112.5%;
+    --surmai-px: calc(1rem / 18);
   }
 }
 
@@ -108,4 +111,10 @@ table button[data-outside] {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+/* The page reaches the edges of the screen, so what fills it keeps clear of the notch and the home bar */
+.mantine-Modal-content[data-full-screen] {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
 }

@@ -187,6 +187,14 @@ describe('downloadItinerary', () => {
     expect(lines).not.toContain('Planned already');
   });
 
+  it('does not repeat a name that is also the category', () => {
+    const list = [{ id: 'li-1', kind: 'packing', name: 'Hat', traveller: 'tp-1', category: 'ada lovelace' }];
+    const ada = { id: 'tp-1', legalName: 'Ada Lovelace' } as unknown as TravellerProfile;
+    downloadItinerary(trip, [], [], [], undefined, [ada], list as unknown as TripListItem[]);
+
+    expect(JSON.stringify(items()).match(/ada lovelace/gi)).toHaveLength(1);
+  });
+
   it('numbers the pages and names the trip on every page after the first', () => {
     downloadItinerary(trip, [flight], [], [], undefined);
 

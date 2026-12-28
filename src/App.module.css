@@ -6,6 +6,8 @@
   background: var(--surmai-header-bg);
   backdrop-filter: saturate(160%) blur(10px);
   border-bottom: 1px solid var(--surmai-border);
+  /* Clear of the notch and the rounded corners, now that the page reaches under them */
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
 }
 
 /* Pages put their title here through <Header> */
@@ -27,6 +29,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  padding-inline-end: calc(var(--app-shell-aside-offset, 0px) + env(safe-area-inset-right, 0px));
 }
 
 .page {
@@ -34,11 +37,22 @@
   width: 100%;
   margin: 0 auto;
   max-width: 1320px;
-  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg) var(--mantine-spacing-xl);
+  /* Named, so that a page can reach the edges of the screen */
+  --page-top: var(--mantine-spacing-md);
+  --page-side: var(--mantine-spacing-lg);
+  --page-bottom: var(--mantine-spacing-xl);
+  padding: var(--page-top) var(--page-side) var(--page-bottom);
 
   @media (max-width: $mantine-breakpoint-sm) {
-    padding: var(--mantine-spacing-sm) var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+    --page-top: var(--mantine-spacing-sm);
+    --page-side: var(--mantine-spacing-sm);
+    --page-bottom: var(--mantine-spacing-lg);
   }
+}
+
+/* A page with its own surface takes the whole width */
+.page:has(> [data-full-width]) {
+  max-width: none;
 }
 
 .jump {

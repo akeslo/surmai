@@ -12,7 +12,7 @@ import { LIST_KINDS } from '@src/lib/tripLists.ts';
 
 import type { Activity, ListKind, TravellerProfile, Trip } from '@src/types/trips.ts';
 
-const NOTES = 'notes';
+const NOTES = 'notes' as const;
 const PARTS = [...LIST_KINDS, NOTES];
 
 /**
@@ -25,10 +25,13 @@ export const NotesTab = ({
   trip,
   tripTravellers,
   refetch,
+  only,
 }: {
   trip: Trip;
   tripTravellers: TravellerProfile[];
   refetch: () => void;
+  /** Shows one part by itself, open */
+  only?: ListKind | typeof NOTES;
 }) => {
   const { t } = useTranslation();
   const lists = useTripLists(trip.id);
@@ -42,7 +45,10 @@ export const NotesTab = ({
 
   // A copy saved by an earlier version, opened offline, has no lists
   const unavailable = !lists.items && lists.error;
-  const kinds: ListKind[] = unavailable ? [] : LIST_KINDS.filter((kind) => trip.canUpdate || hasItems(kind));
+  const kinds: ListKind[] = unavailable ? [] : LIST_KINDS.filter(
+        // By itself, an empty list says so
+        (kind) => (only ? kind === only : trip.canUpdate || hasItems(kind))
+      );
 
   return (
     <>
@@ -58,8 +64,8 @@ export const NotesTab = ({
         chevronPosition="left"
         variant="separated"
         multiple
-        value={folds.open}
-        onChange={folds.setOpen}
+        value={only ? [only] : folds.open}
+        onChange={only ? undefined : folds.setOpen}
         // Keeps notes being written while their section is folded
         keepMountedMode="display-none"
         mt="sm"
@@ -75,7 +81,9 @@ export const NotesTab = ({
             onUsed={() => folds.unfold(kind)}
           />
         ))}
-        <TripNotes value={NOTES} trip={trip} refetch={refetch} onEdit={() => folds.unfold(NOTES)} />
+        {(!only || only === NOTES) && (
+          <TripNotes value={NOTES} trip={trip} refetch={refetch} onEdit={() => folds.unfold(NOTES)} />
+        )}
       </Accordion>
     </>
   );

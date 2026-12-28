@@ -18,6 +18,7 @@ import { useNavigate } from 'react-router-dom';
 import { useSurmaiContext } from '@src/app/useSurmaiContext.ts';
 import classes from '@src/components/nav/JumpTo.module.css';
 import { JUMP_EVENT, openShortcutsHelp } from '@src/components/nav/shortcuts.ts';
+import { useOpenTripTargets } from '@src/components/nav/useOpenTripTargets.tsx';
 import { isAdmin, listAllTrips } from '@src/lib/api';
 import { useShortcuts } from '@src/lib/hooks/useShortcuts.ts';
 import { formatTripDates } from '@src/lib/tripPhase.ts';
@@ -25,7 +26,7 @@ import { formatTripDates } from '@src/lib/tripPhase.ts';
 import type { Trip } from '@src/types/trips.ts';
 import type { ReactNode } from 'react';
 
-type Target = { id: string; label: string; detail?: string; icon: ReactNode; to: string };
+type Target = { id: string; label: string; detail?: string; also?: string; icon: ReactNode; to: string };
 
 /**
  * Jump to a trip or a page by typing a few letters of its name, and the
@@ -70,7 +71,9 @@ export const JumpTo = () => {
     ...(queryClient.getQueryData<Trip[]>(['past_trips']) || []),
   ];
 
+  const openTripTargets = useOpenTripTargets();
   const targets: Target[] = (() => {
+    if (!opened) return [];
     const pages: Target[] = [
       { id: 'home', label: t('home', 'Home'), icon: <IconHome2 size={16} />, to: '/' },
       { id: 'new', label: t('start_new_trip', 'New Trip'), icon: <IconPlus size={16} />, to: '/trips/create' },
@@ -102,8 +105,8 @@ export const JumpTo = () => {
       to: `/trips/${trip.id}`,
     }));
     const needle = query.trim().toLowerCase();
-    const all = needle ? [...tripTargets, ...pages] : [...pages, ...tripTargets];
-    return all.filter((target) => `${target.label} ${target.detail || ''}`.toLowerCase().includes(needle)).slice(0, 12);
+    const all = needle ? [...openTripTargets(), ...tripTargets, ...pages] : [...pages, ...tripTargets];
+    return all.filter((target) => `${target.label} ${target.detail || ''} ${target.also || ''}`.toLowerCase().includes(needle)).slice(0, 12);
   })();
 
   const go = (target: Target | undefined) => {
@@ -142,7 +145,7 @@ export const JumpTo = () => {
           setActive(0);
         }}
         onKeyDown={onKeyDown}
-        placeholder={t('jump_placeholder', 'Type a trip or page name')}
+        placeholder={t('jump_placeholder_all', 'Type a trip, a page, or a day or booking of this trip')}
         aria-label={t('jump_search', 'Search trips and pages')}
         leftSection={<IconSearch size={16} />}
         role="combobox"

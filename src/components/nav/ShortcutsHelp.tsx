@@ -16,9 +16,10 @@ export const ShortcutsHelp = () => {
     [
       t('shortcuts_trip', 'On a trip'),
       [
-        [['1', '–', '6'], t('shortcut_tabs', 'Switch tabs')],
+        [['1', '–', '4'], t('shortcut_areas', 'Days, Bookings, Map, More')],
+        [['5', '/', '6'], t('shortcut_costs_notes', 'Costs or notes')],
         [['E'], t('shortcut_edit_trip', 'Edit the trip')],
-        [['J', '/', 'K'], t('shortcut_days', 'Next or previous day in the itinerary')],
+        [['J', '/', 'K'], t('shortcut_days', 'Next or previous day')],
       ],
     ],
     [

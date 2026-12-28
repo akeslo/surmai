@@ -654,7 +654,10 @@ const lists = (items: TripListItem[], activities: Activity[], tripTravellers: Tr
       ...(people.length > 1 || person
         ? [{ text: person || t('list_shared', 'Shared'), bold: true, color: INK, margin: [0, 5, 0, 1] } as Content]
         : []),
-      ...packing.filter((item) => nameOf(item.traveller) === person).map((item) => listLine(item, item.category || '')),
+      ...packing.filter((item) => nameOf(item.traveller) === person).map((item) =>
+        // Under the name already when the category only repeats it
+        listLine(item, item.category?.trim().toLowerCase() === person.toLowerCase() ? '' : item.category || '')
+      ),
     ]),
     ...(ideas.length ? sectionHeading(t('list_ideas', 'Ideas')) : []),
     ...ideas.map((item) => listLine(item, [item.notes, item.link].filter(Boolean).join('  ·  '))),

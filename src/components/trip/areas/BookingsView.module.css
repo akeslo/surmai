@@ -1,0 +1,41 @@
+/* Sizes are in the pixels of the design times --surmai-px, which follows the reader's text size */
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(12 * var(--surmai-px));
+  padding: calc(16 * var(--surmai-px)) calc(12 * var(--surmai-px)) 0 calc(16 * var(--surmai-px));
+
+  h2 {
+    margin: calc(4 * var(--surmai-px)) 0;
+    font-size: calc(26 * var(--surmai-px));
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    margin: 0;
+    color: var(--trip-muted);
+  }
+}
+
+.add {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--surmai-px));
+  min-height: calc(44 * var(--surmai-px));
+  padding: 0 calc(14 * var(--surmai-px));
+  border: 1px solid var(--trip-line);
+  border-radius: calc(12 * var(--surmai-px));
+  background: var(--trip-raise);
+  font-size: calc(16 * var(--surmai-px));
+  font-weight: 600;
+  color: var(--trip-link);
+}
+
+/* The list is long, and has to end above the bar */
+.menu {
+  max-height: 60dvh;
+  overflow-y: auto;
+}

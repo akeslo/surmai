@@ -1,10 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 
 import { useSurmaiContext } from '@src/app/useSurmaiContext.ts';
 import { getFlightStatus } from '@src/lib/api';
+import { liveFlight } from '@src/lib/flightStatus.ts';
 
 import type { FlightStatus } from '@src/lib/api';
+import type { LiveFlights } from '@src/lib/tripMoments.ts';
 import type { Transportation } from '@src/types/trips.ts';
 import type { Dayjs } from 'dayjs';
 
@@ -41,23 +43,33 @@ const refreshEvery = (status: FlightStatus | null | undefined) => {
     : FLIGHT_STATUS_REFRESH;
 };
 
+const canHaveStatus = (transportation: Transportation, offline?: boolean) =>
+  transportation.type === 'flight' &&
+  !!transportation.metadata?.flightNumber &&
+  !!transportation.id &&
+  !offline &&
+  mayBeFlightDay(transportation);
+
+const flightStatusQuery = (transportation: Transportation) => ({
+  queryKey: ['flightStatus', transportation.id],
+  queryFn: () => getFlightStatus(transportation.id),
+  staleTime: ({ state }: { state: { data?: FlightStatus | null } }) => refreshEvery(state.data) / 2,
+  refetchInterval: ({ state }: { state: { data?: FlightStatus | null } }) => refreshEvery(state.data),
+  retry: false,
+});
+
 /** The live status of a flight on the days it flies, kept fresh while it shows. */
 export const useFlightStatus = (transportation: Transportation) => {
   const { offline } = useSurmaiContext();
-  const enabled =
-    transportation.type === 'flight' &&
-    !!transportation.metadata?.flightNumber &&
-    !!transportation.id &&
-    !offline &&
-    mayBeFlightDay(transportation);
-
-  const { data } = useQuery({
-    queryKey: ['flightStatus', transportation.id],
-    queryFn: () => getFlightStatus(transportation.id),
-    enabled,
-    staleTime: ({ state }) => refreshEvery(state.data) / 2,
-    refetchInterval: ({ state }) => refreshEvery(state.data),
-    retry: false,
-  });
+  const enabled = canHaveStatus(transportation, offline);
+  const { data } = useQuery({ ...flightStatusQuery(transportation), enabled });
   return enabled ? data || null : null;
+};
+
+/** Where the flights of a trip that fly around now stand, by their ids. The same answers as useFlightStatus gives. */
+export const useLiveFlights = (transportations: Transportation[] = []): LiveFlights => {
+  const { offline } = useSurmaiContext();
+  const flights = transportations.filter((entry) => canHaveStatus(entry, offline));
+  const results = useQueries({ queries: flights.map(flightStatusQuery) });
+  return Object.fromEntries(flights.map((flight, index) => [flight.id, liveFlight(flight, results[index].data)]));
 };

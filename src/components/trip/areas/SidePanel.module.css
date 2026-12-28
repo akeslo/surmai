@@ -1,0 +1,47 @@
+/* Sizes are in the pixels of the design times --surmai-px, which follows the reader's text size */
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(8 * var(--surmai-px));
+  padding: calc(10 * var(--surmai-px)) calc(8 * var(--surmai-px)) calc(8 * var(--surmai-px)) calc(16 * var(--surmai-px));
+  background: var(--trip-raise);
+
+  h2 {
+    margin: 0;
+    padding-top: calc(8 * var(--surmai-px));
+    font-size: calc(22 * var(--surmai-px));
+    line-height: 1.25;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+}
+
+.open {
+  padding-bottom: calc(16 * var(--surmai-px));
+}
+
+/* The forms are laid out for a wide dialog: one field per line here */
+.form {
+  padding: 0 calc(16 * var(--surmai-px));
+  --mb-padding: calc(16 * var(--surmai-px));
+
+  :global(.mantine-Grid-col) {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
+}
+
+.hint {
+  margin: 0;
+  padding: calc(16 * var(--surmai-px));
+  font-size: calc(15 * var(--surmai-px));
+  color: var(--trip-muted);
+}

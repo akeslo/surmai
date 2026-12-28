@@ -44,3 +44,9 @@ export const getDirectionsLink = (
   });
   return `https://www.openstreetmap.org/directions?${query.toString()}`;
 };
+
+/** The way to a place from where the person is, in their maps provider. */
+export const getWayTo = (user: User | undefined, place: string): string =>
+  user?.mapsProvider === 'google'
+    ? `https://www.google.com/maps/dir/?${new URLSearchParams({ api: '1', destination: place }).toString()}`
+    : `https://www.openstreetmap.org/directions?${new URLSearchParams({ to: place }).toString()}`;

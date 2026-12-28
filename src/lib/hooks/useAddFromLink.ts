@@ -47,5 +47,5 @@ export const useAddFromLink = (
   }, [ready, add, section]);
 };
 
-/** A saved wall-clock time for a day, the way the forms save one. */
-export const atTime = (day: string | undefined, time: string) => (day ? `${day} ${time}:00.000Z` : undefined);
+/** A wall-clock time on a day, the way the forms read one. With a Z they would move it to this device's zone. */
+export const atTime = (day: string | undefined, time: string) => (day ? `${day} ${time}:00` : undefined);
