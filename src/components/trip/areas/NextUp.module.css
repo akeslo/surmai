@@ -1,0 +1,199 @@
+/* Sizes are in the pixels of the design times --surmai-px, which follows the reader's text size */
+.block {
+  padding: calc(18 * var(--surmai-px)) calc(16 * var(--surmai-px)) calc(16 * var(--surmai-px));
+  background: var(--trip-block);
+  color: #ffffff;
+
+  h3 {
+    margin: calc(6 * var(--surmai-px)) 0 0;
+    font-size: calc(22 * var(--surmai-px));
+    line-height: 1.25;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    margin: 2px 0 0;
+    font-size: calc(17 * var(--surmai-px));
+    line-height: 1.35;
+    color: var(--trip-block-text);
+    overflow-wrap: anywhere;
+  }
+
+  :focus-visible {
+    outline-color: #ffffff;
+  }
+}
+
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 calc(12 * var(--surmai-px));
+
+  h3 {
+    margin: 0;
+  }
+
+  > b {
+    font-size: calc(40 * var(--surmai-px));
+    line-height: 1.05;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+
+    small {
+      font-size: calc(22 * var(--surmai-px));
+      font-weight: 600;
+      letter-spacing: 0;
+    }
+  }
+
+  > span {
+    font-size: calc(17 * var(--surmai-px));
+    font-weight: 600;
+  }
+}
+
+.pass {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: calc(8 * var(--surmai-px));
+  align-items: start;
+
+  > :global(svg) {
+    margin-top: calc(6 * var(--surmai-px));
+  }
+
+  margin: calc(12 * var(--surmai-px)) 0 calc(10 * var(--surmai-px));
+
+  > :last-child {
+    text-align: end;
+  }
+
+  b {
+    display: block;
+    font-size: calc(44 * var(--surmai-px));
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  span {
+    display: block;
+    margin-top: calc(6 * var(--surmai-px));
+    font-size: calc(20 * var(--surmai-px));
+    font-weight: 600;
+  }
+
+  small {
+    display: block;
+    font-size: calc(15 * var(--surmai-px));
+    line-height: 1.3;
+    color: var(--trip-block-text);
+  }
+}
+
+.status {
+  margin-top: calc(8 * var(--surmai-px));
+
+  &:empty {
+    display: none;
+  }
+}
+
+.code {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: calc(52 * var(--surmai-px));
+  margin-top: calc(12 * var(--surmai-px));
+  border-block: 1px solid var(--trip-block-line);
+  font-size: calc(16 * var(--surmai-px));
+
+  b {
+    flex: 1;
+    min-width: 0;
+    margin: 0 calc(10 * var(--surmai-px)) 0 calc(12 * var(--surmai-px));
+    font-size: calc(24 * var(--surmai-px));
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+
+  svg {
+    flex: none;
+  }
+
+  &:active {
+    opacity: 0.65;
+  }
+}
+
+.tip {
+  display: flex;
+  gap: calc(8 * var(--surmai-px));
+  margin-top: calc(12 * var(--surmai-px));
+  font-size: calc(16 * var(--surmai-px));
+
+  svg {
+    flex: none;
+    margin-top: 1px;
+  }
+
+  span {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(8 * var(--surmai-px));
+  margin-top: calc(14 * var(--surmai-px));
+}
+
+.main,
+.other {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8 * var(--surmai-px));
+  min-height: calc(50 * var(--surmai-px));
+  padding: 0 calc(16 * var(--surmai-px));
+  border: 1px solid #ffffff;
+  border-radius: calc(12 * var(--surmai-px));
+  font-size: calc(17 * var(--surmai-px));
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+
+  &:active {
+    opacity: 0.65;
+  }
+}
+
+.main {
+  background: #ffffff;
+  color: var(--trip-block);
+}
+
+.other {
+  flex-grow: 0.6;
+  border-color: var(--trip-block-text);
+  color: #ffffff;
+}
+
+/* Beside a panel a button is as wide as its words */
+:global([data-wide]) .main,
+:global([data-wide]) .other {
+  flex: 0 1 auto;
+}

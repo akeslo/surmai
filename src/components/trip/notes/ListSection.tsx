@@ -14,8 +14,10 @@ import { CopyPackingModal } from '@src/components/trip/notes/CopyPackingModal.ts
 import { ListItemForm } from '@src/components/trip/notes/ListItemForm.tsx';
 import { ListItemRow } from '@src/components/trip/notes/ListItemRow.tsx';
 import classes from '@src/components/trip/notes/Lists.module.css';
+import { SharedPackingRow } from '@src/components/trip/notes/SharedPackingRow.tsx';
 import { SectionItem } from '@src/components/trip/Section.tsx';
 import { categoriesOf, groupItems } from '@src/lib/listGroups.ts';
+import { isPacked, packingRows } from '@src/lib/packingRows.ts';
 import { readEntry } from '@src/lib/tripLists.ts';
 
 import type { TripLists } from '@src/components/trip/notes/useTripLists.ts';
@@ -67,7 +69,10 @@ export const ListSection = ({
     travellers.some(
       ({ id, email }) => id === item.traveller && email?.toLowerCase() === user.email.toLowerCase()
     );
-  const doneCount = items.filter(isDone).length;
+  // What several people pack is one thing, and counts as one
+  const things = kind === 'packing' ? packingRows(items, travellers) : undefined;
+  const doneCount = things ? things.filter(isPacked).length : items.filter(isDone).length;
+  const total = things ? things.length : items.length;
 
   const travellerName = (id: string | undefined) =>
     id
@@ -85,7 +90,7 @@ export const ListSection = ({
       title: t('list_packing', 'Packing'),
       add: t('list_add_packing', 'Add something to pack'),
       example: t('list_add_packing_example', 'T-shirts x5'),
-      progress: t('list_progress_packed', '{{done}} of {{total}} packed', { done: doneCount, total: items.length }),
+      progress: t('list_progress_packed', '{{done}} of {{total}} packed', { done: doneCount, total }),
     },
     idea: {
       title: t('list_ideas', 'Ideas'),
@@ -108,7 +113,16 @@ export const ListSection = ({
   const activeFilter = people.includes(filter) ? filter : EVERYTHING;
   const belongsTo = (person: string) => (item: TripListItem) => (item.traveller || SHARED) === person;
   const shown = activeFilter === EVERYTHING ? items : items.filter(belongsTo(activeFilter));
-  const groups = shown.length === 0 ? [] : kind === 'idea' ? [{ category: '', items: shown }] : groupItems(shown);
+  // Everyone's things together: each once. One person's are single entries.
+  const merged = activeFilter === EVERYTHING ? things : undefined;
+  const rowOf = new Map(merged?.map((row) => [row.id, row]));
+  const isRowDone = (item: TripListItem) => {
+    const row = rowOf.get(item.id);
+    return row ? isPacked(row) : isDone(item);
+  };
+  const groups = merged
+    ? groupItems(merged.map((row) => ({ ...row.items[0], category: row.category })))
+    : shown.length === 0 ? [] : kind === 'idea' ? [{ category: '', items: shown }] : groupItems(shown);
   const personName = (person: string) => (person === SHARED ? t('list_shared', 'Shared') : travellerName(person));
 
   const add = async (event: FormEvent) => {
@@ -199,7 +213,8 @@ export const ListSection = ({
               >
                 {person === EVERYTHING ? t('list_everything', 'Everything') : personName(person)}
                 <span className={`${classes.personCount} surmai-numbers`}>
-                  {theirs.filter(isDone).length}/{theirs.length}
+                  {person === EVERYTHING ? doneCount : theirs.filter(isDone).length}/
+                  {person === EVERYTHING ? total : theirs.length}
                 </span>
               </Button>
             );
@@ -213,30 +228,53 @@ export const ListSection = ({
             <h3 className={classes.category}>
               {group.category || t('list_no_category', 'Without a category')}
               <span className="surmai-numbers">
-                {group.items.filter(isDone).length}/{group.items.length}
+                {group.items.filter(isRowDone).length}/{group.items.length}
               </span>
             </h3>
           )}
           <ul className={classes.rows} aria-label={group.category ? `${text.title}: ${group.category}` : text.title}>
-          {group.items.map((item) =>
-            editingId === item.id && canEdit ? (
-              <li key={item.id}>
-                <ListItemForm
-                  item={item}
-                  travellers={travellers}
-                  travellerName={travellerName}
-                  categories={categoriesOf(items)}
-                  onCancel={() => setEditingId(undefined)}
-                  onSave={async (values) => {
-                    const saved = await lists.update(item.id, values);
-                    if (saved) setEditingId((current) => (current === item.id ? undefined : current));
-                    return saved;
-                  }}
+          {group.items.map((first) => {
+            const row = rowOf.get(first.id);
+            // The first one here may carry the category of another entry of its row
+            const entries = row?.items || [first];
+            const item = entries.find(({ id }) => id === editingId) || entries[0];
+            if (editingId === item.id && canEdit) {
+              return (
+                <li key={first.id}>
+                  <ListItemForm
+                    key={item.id}
+                    item={item}
+                    travellers={travellers}
+                    travellerName={travellerName}
+                    categories={categoriesOf(items)}
+                    onCancel={() => setEditingId(undefined)}
+                    onSave={async (values) => {
+                      const saved = await lists.update(item.id, values);
+                      if (saved) setEditingId((current) => (current === item.id ? undefined : current));
+                      return saved;
+                    }}
+                  />
+                </li>
+              );
+            }
+            if (row && entries.length > 1) {
+              return (
+                <SharedPackingRow
+                  key={first.id}
+                  row={row}
+                  tripId={trip.id}
+                  personName={(entry) => travellerName(entry.traveller) || t('list_shared', 'Shared')}
+                  canEdit={canEdit}
+                  canTick={(entry) => canEdit || isMine(entry)}
+                  onToggle={(entry, done) => void lists.update(entry.id, { done })}
+                  onEdit={(entry) => setEditingId(entry.id)}
+                  onDelete={(entry) => void remove(entry)}
                 />
-              </li>
-            ) : (
+              );
+            }
+            return (
               <ListItemRow
-                key={item.id}
+                key={first.id}
                 item={item}
                 trip={trip}
                 // Said once by the filter when it is on
@@ -249,8 +287,8 @@ export const ListSection = ({
                 onDelete={() => void remove(item)}
                 onPlan={() => setPlanning(item)}
               />
-            )
-          )}
+            );
+          })}
           </ul>
         </div>
       ))}

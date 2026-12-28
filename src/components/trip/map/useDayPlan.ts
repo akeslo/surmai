@@ -21,7 +21,9 @@ import type { Activity, Lodging, Transportation, Trip } from '@src/types/trips.t
  */
 export const useDayPlan = (
   trip: Trip,
-  entries: { transportations?: Transportation[]; lodgings?: Lodging[]; activities?: Activity[] }
+  entries: { transportations?: Transportation[]; lodgings?: Lodging[]; activities?: Activity[] },
+  /** The day to show, when something else than the map's own list decides it */
+  shownDay?: string
 ) => {
   const { transportations, lodgings, activities } = entries;
   const [dayKey, setDayKey] = useState<string>();
@@ -42,7 +44,7 @@ export const useDayPlan = (
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [transportations, lodgings, activities, trip.startDate, trip.endDate]
   );
-  const chosen = days.find((day) => day.key === dayKey);
+  const chosen = days.find((day) => day.key === (shownDay || dayKey));
   const asked = !!chosen && askedFor === chosen.key;
 
   const routes = useQueries({

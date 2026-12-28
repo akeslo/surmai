@@ -1,0 +1,175 @@
+/* Sizes are in the pixels of the design times --surmai-px, which follows the reader's text size */
+.scroller {
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--trip-line);
+}
+
+.strip {
+  position: relative;
+  box-sizing: border-box;
+  margin: 0 calc(12 * var(--surmai-px));
+  padding: calc(10 * var(--surmai-px)) 0 calc(8 * var(--surmai-px));
+  cursor: pointer;
+  user-select: none;
+  touch-action: pan-y;
+
+  &[data-scrolls] {
+    touch-action: auto;
+  }
+}
+
+.days {
+  display: grid;
+  text-align: center;
+}
+
+.day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(4 * var(--surmai-px)) 0 3px;
+  border-radius: calc(9 * var(--surmai-px));
+  font-size: calc(12 * var(--surmai-px));
+  line-height: 1.25;
+  color: var(--trip-muted);
+
+  b {
+    font-size: calc(17 * var(--surmai-px));
+    line-height: 1.3;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--trip-ink);
+  }
+
+  &[data-past] b {
+    font-weight: 400;
+    color: var(--trip-muted);
+  }
+
+  &[data-today]::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    width: calc(16 * var(--surmai-px));
+    height: 3px;
+    border-radius: 2px;
+    background: var(--trip-ink);
+  }
+
+  &[data-selected] {
+    max-width: calc(44 * var(--surmai-px));
+    width: 100%;
+    justify-self: center;
+    background: var(--trip-selected);
+    color: var(--trip-on-selected);
+
+    b {
+      font-weight: 700;
+      color: var(--trip-on-selected);
+    }
+
+    &::after {
+      background: var(--trip-on-selected);
+    }
+  }
+}
+
+.nights {
+  position: relative;
+  height: calc(34 * var(--surmai-px));
+  margin-top: calc(6 * var(--surmai-px));
+}
+
+.run {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 0 1.5px;
+  font-size: calc(12 * var(--surmai-px));
+  line-height: 1.3;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--trip-ink);
+
+  i {
+    display: block;
+    box-sizing: border-box;
+    height: calc(9 * var(--surmai-px));
+    margin-bottom: calc(4 * var(--surmai-px));
+    border-radius: 3px;
+  }
+
+  &[data-kind='gap'] {
+    font-weight: 700;
+    color: var(--trip-missing);
+
+    i {
+      border: 2px dashed var(--trip-missing);
+    }
+  }
+
+  &[data-kind='travel'] {
+    color: var(--trip-muted);
+
+    i {
+      border: 2px dotted var(--trip-muted);
+    }
+  }
+
+  /* What is over cannot be booked any more */
+  &[data-past][data-kind='gap'] {
+    font-weight: 500;
+    color: var(--trip-muted);
+
+    i {
+      border-color: var(--trip-muted);
+    }
+  }
+}
+
+.icons {
+  display: flex;
+  gap: calc(6 * var(--surmai-px));
+  height: calc(20 * var(--surmai-px));
+  margin-top: calc(2 * var(--surmai-px));
+}
+
+.scroller[data-wide] {
+  flex: none;
+
+  .day {
+    max-width: none;
+    font-size: calc(14 * var(--surmai-px));
+
+    b {
+      font-size: calc(18 * var(--surmai-px));
+      white-space: nowrap;
+    }
+  }
+
+  .run {
+    font-size: calc(14 * var(--surmai-px));
+
+    i {
+      height: calc(11 * var(--surmai-px));
+    }
+
+    span {
+      font-weight: 400;
+    }
+  }
+
+  .nights {
+    height: calc(36 * var(--surmai-px));
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .day:not([data-selected]):hover {
+      background: color-mix(in srgb, var(--trip-line) 45%, transparent);
+    }
+  }
+}

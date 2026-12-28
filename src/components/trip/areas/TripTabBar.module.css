@@ -1,0 +1,68 @@
+/* Sizes are in the pixels of the design times --surmai-px, which follows the reader's text size */
+.bar {
+  position: fixed;
+  z-index: 100;
+  bottom: 0;
+  inset-inline: var(--app-shell-navbar-offset, 0px) 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--trip-raise);
+  border-top: 1px solid var(--trip-line);
+  user-select: none;
+
+  a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: calc(58 * var(--surmai-px));
+    font-size: calc(13 * var(--surmai-px));
+    font-weight: 500;
+    color: var(--trip-muted);
+    text-decoration: none;
+
+    &[aria-current] {
+      color: var(--trip-link);
+      font-weight: 700;
+    }
+
+    &:active {
+      opacity: 0.65;
+    }
+  }
+}
+
+.bar[data-wide] {
+  position: static;
+  display: flex;
+  flex: none;
+  gap: calc(4 * var(--surmai-px));
+  padding: 0 calc(16 * var(--surmai-px));
+  background: var(--trip-page);
+  border-top: 0;
+  border-bottom: 1px solid var(--trip-line);
+
+  a {
+    flex-direction: row;
+    gap: calc(8 * var(--surmai-px));
+    min-height: calc(48 * var(--surmai-px));
+    padding: 0 calc(12 * var(--surmai-px));
+    font-size: calc(16 * var(--surmai-px));
+    border-block: 3px solid transparent;
+
+    &[aria-current] {
+      border-bottom-color: var(--trip-link);
+    }
+  }
+}
+
+/* A phone on its side has little height to give */
+@media (max-height: 30em) {
+  .bar:not([data-wide]) a {
+    flex-direction: row;
+    gap: calc(8 * var(--surmai-px));
+    min-height: 44px;
+  }
+}

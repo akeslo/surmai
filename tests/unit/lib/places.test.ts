@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getDirectionsLink, getMapsLink, getMapsUrl } from '@src/lib/places';
+import { getDirectionsLink, getMapsLink, getMapsUrl, getWayTo } from '@src/lib/places';
 
 import type { User } from '@src/types/auth';
 import type { Place } from '@src/types/trips';
@@ -63,5 +63,14 @@ describe('getDirectionsLink', () => {
 
   it('has no link without both ends', () => {
     expect(getDirectionsLink(undefined, 'A', undefined)).toBeUndefined();
+  });
+});
+
+describe('getWayTo', () => {
+  it('asks the chosen map for the way from here', () => {
+    expect(getWayTo(googleUser, '5 Sample Square, Lisbon')).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=5+Sample+Square%2C+Lisbon'
+    );
+    expect(getWayTo(undefined, 'A & B')).toBe('https://www.openstreetmap.org/directions?to=A+%26+B');
   });
 });

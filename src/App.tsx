@@ -87,7 +87,7 @@ function App() {
 
   return (
     <AppShell
-      header={{ height: rem('48px') }}
+      header={{ height: `calc(${rem('48px')} + env(safe-area-inset-top, 0px))` }}
       navbar={{
         width: { base: rem('260px'), sm: rem('64px') },
         breakpoint: 'sm',

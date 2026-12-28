@@ -12,10 +12,15 @@ const gradients = [
   ['#c8a26a', '#7d5b2a'],
 ];
 
-/** A colour of its own for a trip without a cover, the same on every visit. */
-export const placeholderGradient = (seed: string) => {
+/** The two colours of a trip without a cover, the same on every visit. */
+export const placeholderColors = (seed: string) => {
   const sum = [...seed].reduce((total, char) => total + char.charCodeAt(0), 0);
-  const [from, to] = gradients[sum % gradients.length];
+  return gradients[sum % gradients.length];
+};
+
+/** A colour of its own for a trip without a cover. */
+export const placeholderGradient = (seed: string) => {
+  const [from, to] = placeholderColors(seed);
   return `linear-gradient(135deg, ${from}, ${to})`;
 };
 

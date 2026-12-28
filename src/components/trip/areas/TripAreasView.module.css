@@ -1,0 +1,157 @@
+/* Sizes are in the pixels of the design times --surmai-px, which follows the reader's text size */
+.screen {
+  --bar: calc(58 * var(--surmai-px));
+  display: flex;
+  flex-direction: column;
+  /* Out to the edges: the page has gutters of its own */
+  margin: calc(-1 * var(--page-top)) calc(-1 * var(--page-side)) calc(-1 * var(--page-bottom));
+  min-height: calc(100dvh - var(--app-shell-header-height, calc(48 * var(--surmai-px))));
+  padding-bottom: calc(var(--bar) + env(safe-area-inset-bottom, 0px));
+  background: var(--trip-page);
+  color: var(--trip-ink);
+  font-size: calc(16 * var(--surmai-px));
+  line-height: 1.4;
+  -webkit-tap-highlight-color: transparent;
+
+  :global(button),
+  :global(a) {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--trip-link);
+    outline-offset: -3px;
+  }
+}
+
+.screen[data-wide] {
+  container-type: inline-size;
+  padding-bottom: 0;
+}
+
+/* A day (or the list), a panel beside it, and the map */
+.work {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(340 * var(--surmai-px));
+}
+
+.work[data-alone] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.aside {
+  position: sticky;
+  top: var(--app-shell-header-height, 48px);
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--app-shell-header-height, 48px));
+  background: var(--trip-raise);
+  border-inline-start: 1px solid var(--trip-line);
+}
+
+.panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--trip-line) transparent;
+}
+
+.sideMap {
+  flex: none;
+  position: relative;
+  /* Leaflet stacks its parts up to 1000, which stays in here */
+  z-index: 0;
+  height: 38%;
+  border-top: 1px solid var(--trip-line);
+}
+
+@container (min-width: 60rem) {
+  .work:not([data-alone]) {
+    grid-template-columns: minmax(0, 1fr) calc(400 * var(--surmai-px));
+  }
+}
+
+@container (min-width: 70rem) {
+  .work[data-map] {
+    grid-template-columns: minmax(0, 1fr) calc(380 * var(--surmai-px)) calc(300 * var(--surmai-px));
+  }
+
+  .work[data-map] .aside {
+    display: contents;
+  }
+
+  .work[data-map] .panel {
+    background: var(--trip-raise);
+    border-inline-start: 1px solid var(--trip-line);
+  }
+
+  .work[data-map] .sideMap {
+    height: auto;
+    border-top: 0;
+    border-inline-start: 1px solid var(--trip-line);
+  }
+}
+
+@container (min-width: 82rem) {
+  .work[data-map] {
+    grid-template-columns: minmax(0, 1fr) calc(400 * var(--surmai-px)) calc(360 * var(--surmai-px));
+  }
+}
+
+/* With enough height the page stands still and its parts scroll */
+@media (min-height: 38em) {
+  .screen[data-wide] {
+    height: calc(100dvh - var(--app-shell-header-height, 48px));
+    overflow: hidden;
+  }
+
+  .screen[data-wide] .work {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .screen[data-wide] .area {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--trip-line) transparent;
+  }
+
+  .aside {
+    position: static;
+    align-self: stretch;
+    height: auto;
+    min-height: 0;
+  }
+}
+
+.area {
+  min-width: 0;
+  flex: 1;
+  padding-bottom: calc(24 * var(--surmai-px));
+}
+
+.banner {
+  padding: 0 calc(12 * var(--surmai-px));
+
+  &:not(:has(*)) {
+    display: none;
+  }
+}
+
+.map {
+  padding: 0 calc(12 * var(--surmai-px));
+}
+
+.name {
+  opacity: 0;
+  transition: opacity 0.15s ease-out;
+
+  &[data-shown] {
+    opacity: 1;
+  }
+}
