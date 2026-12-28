@@ -30,7 +30,7 @@ func GetFlightStatus(e *core.RequestEvent, now func() time.Time) error {
 	if !ok || !booking.FliesOn(now()) {
 		return e.NoContent(http.StatusNoContent)
 	}
-	status, err := flightwatch.Look(e.App, booking, now(), flightwatch.ShowFor)
+	status, err := flightwatch.View(e.App, booking, now())
 	if err != nil {
 		return e.NoContent(http.StatusNoContent)
 	}

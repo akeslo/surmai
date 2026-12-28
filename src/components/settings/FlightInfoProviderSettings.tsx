@@ -1,6 +1,7 @@
 import { Button, Group, NumberInput, PasswordInput, Select, Skeleton, Stack, Switch, Text } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useDisclosure } from '@mantine/hooks';
+import { openConfirmModal } from '@mantine/modals';
 import { IconDeviceFloppy } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -13,17 +14,29 @@ import { showErrorNotification, showSaveSuccessNotification } from '@src/lib/not
 export type FlightInfoProviderSettings = {
   enabled: boolean;
   provider?: 'adsbdb' | 'adsb' | 'flightaware';
-  apiKey?: string;
+  /** Only ever sent to the server, which keeps it: null removes it */
+  apiKey?: string | null;
+  /** Whether the server has a key */
+  apiKeySet?: boolean;
   /** Tells people about changes to their flights */
   alerts?: boolean;
-  /** Lookups a month after which that ends; the server has a default */
-  monthlyLookups?: number | string;
+  /** US dollars a month after which nothing more is looked up; the server has a default */
+  monthlyBudget?: number | string;
+  /** The same as a number of status lookups, from before there was a budget */
+  monthlyLookups?: number;
 };
+
+/** This month's paid lookups; mills are thousandths of a dollar */
+type FlightLookups = { month: string; count: number; mills?: number };
 
 const settingsKey = 'flight_info_provider';
 
-/** As in backend/settings/flight_alerts.go */
-const DEFAULT_MONTHLY_LOOKUPS = 900;
+/** As in backend/settings/flight_budget.go and backend/flights/paid.go */
+const DEFAULT_MONTHLY_BUDGET = 4;
+const STATUS_PRICE = 0.005;
+
+const budgetOf = ({ monthlyBudget, monthlyLookups }: FlightInfoProviderSettings) =>
+  monthlyBudget ?? (monthlyLookups ? monthlyLookups * STATUS_PRICE : DEFAULT_MONTHLY_BUDGET);
 
 export const FlightInfoProviderSettings = () => {
   const { t } = useTranslation();
@@ -34,24 +47,28 @@ export const FlightInfoProviderSettings = () => {
 
   const { data: lookups } = useQuery({
     queryKey: ['getSettingsForKey', 'flight_lookups'],
-    queryFn: async () => (await getSettingsForKey<{ month: string; count: number }>('flight_lookups')) || null,
+    queryFn: async () => (await getSettingsForKey<FlightLookups>('flight_lookups')) || null,
   });
   // Counted by the month in UTC
-  const usedThisMonth = lookups?.month === new Date().toISOString().slice(0, 7) ? lookups.count : 0;
+  const spentThisMonth =
+    lookups?.month === new Date().toISOString().slice(0, 7)
+      ? lookups.mills !== undefined
+        ? lookups.mills / 1000
+        : lookups.count * STATUS_PRICE
+      : 0;
 
   const [opened, { open: openForm, close: closeForm }] = useDisclosure(flightInfo?.enabled);
   const [apiKeyRequired, setApiKeyRequired] = useState(flightInfo?.provider === 'flightaware');
   const [follows, setFollows] = useState(flightInfo?.provider === 'adsb');
-  const [alerts, setAlerts] = useState(!!flightInfo?.alerts);
 
   const form = useForm<FlightInfoProviderSettings>({
     mode: 'uncontrolled',
     initialValues: {
       enabled: !!flightInfo?.enabled,
       provider: flightInfo?.provider,
-      apiKey: flightInfo?.apiKey,
+      apiKey: '',
       alerts: !!flightInfo?.alerts,
-      monthlyLookups: flightInfo?.monthlyLookups || DEFAULT_MONTHLY_LOOKUPS,
+      monthlyBudget: budgetOf(flightInfo || { enabled: false }),
     },
   });
 
@@ -66,13 +83,12 @@ export const FlightInfoProviderSettings = () => {
     form.setValues({
       enabled: !!flightInfo.enabled,
       provider: flightInfo.provider,
-      apiKey: flightInfo.apiKey,
+      apiKey: '',
       alerts: !!flightInfo.alerts,
-      monthlyLookups: flightInfo.monthlyLookups || DEFAULT_MONTHLY_LOOKUPS,
+      monthlyBudget: budgetOf(flightInfo),
     });
     setApiKeyRequired(flightInfo.provider === 'flightaware');
     setFollows(flightInfo.provider === 'adsb');
-    setAlerts(!!flightInfo.alerts);
 
     if (flightInfo.enabled) {
       openForm();
@@ -96,21 +112,36 @@ export const FlightInfoProviderSettings = () => {
     setFollows(value === 'adsb');
   });
 
-  form.watch('alerts', ({ value }) => setAlerts(!!value));
-
-  const handleSubmission = async (values: FlightInfoProviderSettings) => {
-    const payload = {
+  const handleSubmission = (values: FlightInfoProviderSettings) => {
+    // The server keeps the key it has when none is sent
+    const { apiKeySet: _, monthlyLookups, ...stored } = flightInfo || {};
+    return save({
       // What is not in this form stays, such as an address set by hand
-      ...flightInfo,
+      ...stored,
       enabled: values.enabled,
       provider: values.provider,
-      apiKey: values.apiKey,
-      ...(values.provider === 'flightaware' && {
-        alerts: values.alerts || undefined,
-        ...(values.alerts && { monthlyLookups: Number(values.monthlyLookups) || DEFAULT_MONTHLY_LOOKUPS }),
-      }),
-    };
+      ...(values.apiKey && { apiKey: values.apiKey }),
+      ...(values.provider === 'flightaware'
+        ? {
+            alerts: values.alerts || undefined,
+            monthlyBudget: values.monthlyBudget === '' ? DEFAULT_MONTHLY_BUDGET : Number(values.monthlyBudget),
+          }
+        : { monthlyLookups }),
+    });
+  };
 
+  const removeKey = () => {
+    const { apiKeySet: _, ...stored } = flightInfo || {};
+    openConfirmModal({
+      title: t('flight_key_remove', 'Remove the saved key'),
+      confirmProps: { color: 'red' },
+      children: <Text size="sm">{t('deletion_confirmation', 'This action cannot be undone.')}</Text>,
+      labels: { confirm: t('delete', 'Delete'), cancel: t('cancel', 'Cancel') },
+      onConfirm: () => save({ ...stored, apiKey: null }),
+    });
+  };
+
+  const save = (payload: object) =>
     setSettingsForKey(settingsKey, payload)
       .then(() => {
         showSaveSuccessNotification({
@@ -126,7 +157,6 @@ export const FlightInfoProviderSettings = () => {
           error,
         });
       });
-  };
 
   if (!flightInfo) {
     return <Skeleton></Skeleton>;
@@ -174,19 +204,29 @@ export const FlightInfoProviderSettings = () => {
           <PasswordInput
             name={'apiKey'}
             label={t('api_key', 'API Key')}
-            description={t('api_key_desc', 'API Key for the integration')}
-            required={apiKeyRequired}
-            withAsterisk={apiKeyRequired}
+            description={
+              flightInfo.apiKeySet
+                ? t('flight_key_saved', 'A key is saved on the server. Leave this empty to keep it.')
+                : t('api_key_desc', 'API Key for the integration')
+            }
+            required={apiKeyRequired && !flightInfo.apiKeySet}
+            withAsterisk={apiKeyRequired && !flightInfo.apiKeySet}
+            autoComplete="off"
             miw="min(300px, 100%)"
             key={form.key('apiKey')}
             {...form.getInputProps('apiKey')}
           />
         </Group>
+        {flightInfo.apiKeySet && (
+          <Button variant="subtle" color="red" size="compact-sm" mt="xs" onClick={removeKey}>
+            {t('flight_key_remove', 'Remove the saved key')}
+          </Button>
+        )}
         <Text size="sm" c="dimmed" mt="sm" data-testid="flight-status-note">
           {apiKeyRequired
             ? t(
                 'flight_status_flightaware_note',
-                'FlightAware also gives the status of a flight on the day it flies: on time or late, gate and terminal. While someone has the trip open, Surmai asks at most once every 10 minutes for each flight, and each lookup uses your FlightAware API calls.'
+                'FlightAware also gives the status of a flight on the day it flies: on time or late, gate, terminal and, in the air, its position. Surmai asks for the status at most every 10 minutes and for the position at most every 5, only while someone has the trip open or alerts are on. A status costs $0.005 and a position $0.01 of your FlightAware account.'
               )
             : follows
               ? t(
@@ -209,24 +249,23 @@ export const FlightInfoProviderSettings = () => {
               key={form.key('alerts')}
               {...form.getInputProps('alerts', { type: 'checkbox' })}
             />
-            {alerts && (
-              <NumberInput
-                label={t('flight_lookups_limit', 'Lookups a month')}
-                description={t(
-                  'flight_lookups_limit_desc',
-                  'A flight takes about 40. When the month reaches this number, Surmai stops following flights until the next. {{used}} used this month.',
-                  { used: usedThisMonth }
-                )}
-                min={1}
-                max={1000000}
-                allowDecimal={false}
-                allowNegative={false}
-                required
-                maw={400}
-                key={form.key('monthlyLookups')}
-                {...form.getInputProps('monthlyLookups')}
-              />
-            )}
+            <NumberInput
+              label={t('flight_budget', 'Budget a month, in US dollars')}
+              description={t(
+                'flight_budget_desc',
+                'When the month reaches it, Surmai asks FlightAware nothing more until the next, for trip pages and alerts alike. {{spent}} used this month.',
+                { spent: `$${spentThisMonth.toFixed(2)}` }
+              )}
+              prefix="$"
+              min={0}
+              max={100000}
+              decimalScale={2}
+              allowNegative={false}
+              required
+              maw={400}
+              key={form.key('monthlyBudget')}
+              {...form.getInputProps('monthlyBudget')}
+            />
           </Stack>
         )}
       </SettingCard>

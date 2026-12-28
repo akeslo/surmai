@@ -36,6 +36,9 @@ type Position struct {
 	SpeedKnots   int       `json:"speedKnots"`
 	Heading      int       `json:"heading"`
 	SeenAt       time.Time `json:"seenAt"`
+	// Projected means that nobody heard the aircraft there: the provider worked
+	// the place out from the flight's course
+	Projected bool `json:"projected,omitempty"`
 }
 
 // DelayedAfter is how late a flight has to be expected before it counts as
@@ -74,6 +77,14 @@ type FlightStatus struct {
 
 	// When the provider was asked
 	CheckedAt time.Time `json:"checkedAt"`
+	// NoLiveData means that the provider has no answer now: the rest is what it
+	// said at CheckedAt, or nothing when the status is unknown
+	NoLiveData bool `json:"noLiveData,omitempty"`
+
+	// FlightID is the provider's own name for the flight, and InTheAir whether it
+	// is between its runways. They are for asking for the position.
+	FlightID string `json:"-"`
+	InTheAir bool   `json:"-"`
 }
 
 // Leg says which flight to look up. A number alone is not enough: one number
@@ -101,6 +112,19 @@ type Leg struct {
 // providers with live data implement it.
 type StatusProvider interface {
 	GetFlightStatus(leg Leg, config *FlightInfoProviderConfig) (*FlightStatus, error)
+}
+
+// AskedPosition is what a PositionProvider says about a flight in the air.
+type AskedPosition struct {
+	Position *Position // nil when it has none
+	Landed   *time.Time
+}
+
+// PositionProvider is a StatusProvider that gives the position of an aircraft
+// for a lookup of its own, which costs more than the status.
+type PositionProvider interface {
+	StatusProvider
+	GetFlightPosition(flightID string, config *FlightInfoProviderConfig) (*AskedPosition, error)
 }
 
 // Tracker is a StatusProvider that follows the aircraft. It costs nothing, so

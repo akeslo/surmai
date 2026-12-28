@@ -1,4 +1,5 @@
 import { MantineProvider } from '@mantine/core';
+import { ModalsProvider } from '@mantine/modals';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -45,7 +46,9 @@ const renderSetting = (ui: ReactElement) =>
   render(
     <MantineProvider>
       <QueryClientProvider client={createTestQueryClient()}>
-        <MemoryRouter>{ui}</MemoryRouter>
+        <ModalsProvider>
+          <MemoryRouter>{ui}</MemoryRouter>
+        </ModalsProvider>
       </QueryClientProvider>
     </MantineProvider>
   );
@@ -77,13 +80,13 @@ describe('Settings forms for a setting saved as disabled', () => {
     vi.mocked(api.getSettingsForKey).mockResolvedValue({
       enabled: false,
       provider: 'flightaware',
-      apiKey: 'stored-flight-key',
+      apiKeySet: true,
     } as never);
 
     renderSetting(<FlightInfoProviderSettings />);
 
     // Filled in while the setting is still disabled.
-    expect(await screen.findByDisplayValue('stored-flight-key')).toBeDefined();
+    expect(await screen.findByDisplayValue('flightaware.com')).toBeDefined();
 
     await userEvent.click(screen.getByRole('switch'));
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -92,39 +95,62 @@ describe('Settings forms for a setting saved as disabled', () => {
       expect(api.setSettingsForKey).toHaveBeenCalledWith('flight_info_provider', {
         enabled: true,
         provider: 'flightaware',
-        apiKey: 'stored-flight-key',
+        monthlyBudget: 4,
       });
     });
   });
 
-  it('turns flight notifications on without losing the rest of the setting', async () => {
+  it('turns flight notifications on without asking for the key, which the server keeps', async () => {
     vi.mocked(api.getSettingsForKey).mockImplementation(async (key: string) =>
       key === 'flight_info_provider'
-        ? ({ enabled: true, provider: 'flightaware', apiKey: 'k', baseUrl: 'https://proxy.example' } as never)
+        ? ({ enabled: true, provider: 'flightaware', apiKeySet: true, monthlyLookups: 300, baseUrl: 'https://proxy.example' } as never)
         : (undefined as never)
     );
 
     renderSetting(<FlightInfoProviderSettings />);
 
-    expect(await screen.findByDisplayValue('k')).toBeDefined();
-    expect(screen.queryByLabelText(/Lookups a month/)).toBeNull();
+    expect(await screen.findByText(/A key is saved on the server/)).toBeDefined();
     await userEvent.click(await screen.findByRole('switch', { name: /Tell people when their flight changes/ }));
-    const limit = screen.getByLabelText(/Lookups a month/);
-    expect(limit).toHaveProperty('value', '900');
+    const limit = screen.getByLabelText(/Budget a month/);
+    // The number of lookups it was before, at their price
+    expect(limit).toHaveProperty('value', '$1.5');
     await userEvent.clear(limit);
-    await userEvent.type(limit, '2000');
+    await userEvent.type(limit, '2.50');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
       expect(api.setSettingsForKey).toHaveBeenCalledWith('flight_info_provider', {
         enabled: true,
         provider: 'flightaware',
-        apiKey: 'k',
         baseUrl: 'https://proxy.example',
         alerts: true,
-        monthlyLookups: 2000,
+        monthlyBudget: 2.5,
       });
     });
+  });
+
+  it('sends a new flight provider key once and can remove the saved one', async () => {
+    vi.mocked(api.getSettingsForKey).mockImplementation(async (key: string) =>
+      key === 'flight_info_provider'
+        ? ({ enabled: true, provider: 'flightaware', apiKeySet: true, monthlyBudget: 3 } as never)
+        : (undefined as never)
+    );
+    renderSetting(<FlightInfoProviderSettings />);
+
+    const field = await screen.findByLabelText(/API Key/);
+    expect(field).toHaveProperty('value', '');
+    await userEvent.type(field, 'new-key');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const stored = { enabled: true, provider: 'flightaware', monthlyBudget: 3 };
+    await waitFor(() =>
+      expect(api.setSettingsForKey).toHaveBeenCalledWith('flight_info_provider', { ...stored, apiKey: 'new-key' })
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remove the saved key' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(() =>
+      expect(api.setSettingsForKey).toHaveBeenLastCalledWith('flight_info_provider', { ...stored, apiKey: null })
+    );
   });
 
   it('keeps the stored assistant endpoint when it is re-enabled', async () => {

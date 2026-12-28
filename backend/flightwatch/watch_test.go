@@ -8,7 +8,6 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -377,20 +376,4 @@ func TestAProviderThatIsDownIsAskedLess(t *testing.T) {
 	d.until(0)
 	d.expect(ada, "FW500 JFK → LHR: gate B1 | Leaves 13:20")
 	d.pushed(1)
-}
-
-func TestLookupsAreCountedByMonth(t *testing.T) {
-	app := testutil.NewApp(t)
-	january := time.Date(2027, 1, 31, 23, 0, 0, 0, time.UTC)
-	for range 3 {
-		if err := settings.CountFlightLookup(app, january); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := settings.CountFlightLookup(app, january.Add(2*time.Hour)); err != nil {
-		t.Fatal(err)
-	}
-	if got := fmt.Sprint(settings.FlightLookups(app, january), settings.FlightLookups(app, january.Add(2*time.Hour))); got != "0 1" {
-		t.Errorf("counts = %s", got)
-	}
 }

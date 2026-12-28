@@ -54,7 +54,11 @@ const LiveFlight = ({ flight }: { flight: Transportation }) => {
             </Text>
           )}
           <Text size="xs" c="dimmed" component="div">
-            {t('flight_position_seen', 'Heard at {{time}}', { time: formatTime(position.seenAt, user) })}
+            {position.projected
+              ? t('flight_position_projected', 'Estimated position at {{time}}', {
+                  time: formatTime(position.seenAt, user),
+                })
+              : t('flight_position_seen', 'Heard at {{time}}', { time: formatTime(position.seenAt, user) })}
           </Text>
           {source && (
             <Text size="xs" c="dimmed" component="div">

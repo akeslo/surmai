@@ -10,8 +10,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// ShowFor is how long a trip page shows a status before the provider is asked
-// again, so that people looking at a trip spend few lookups.
+// ShowFor is how long a trip page shows the position of an aircraft that can
+// be asked for free at most, before the provider is asked again.
 const ShowFor = 10 * time.Minute
 
 // ErrNoProvider means there is no provider with live data, or it is off.
@@ -24,40 +24,34 @@ type answer struct {
 	at     time.Time
 }
 
-func recent(booking Booking, now time.Time, maxAge time.Duration) (answer, bool) {
-	kept, found := cache.Get("flight-status-" + booking.key())
-	if !found {
-		return answer{}, false
-	}
-	last, ok := kept.(answer)
-	return last, ok && now.Sub(last.at) < maxAge
-}
-
-// Look returns where a flight stands, from an answer no older than maxAge or
-// from the provider. Everyone on the same flight shares the answers.
-func Look(app core.App, booking Booking, now time.Time, maxAge time.Duration) (*flights.FlightStatus, error) {
+// View returns where a flight stands for a trip page, asking the provider when
+// its last answer is too old. Everyone on the same flight shares the answers.
+// What a page shows is of one provider only.
+func View(app core.App, booking Booking, now time.Time) (*flights.FlightStatus, error) {
 	config, provider := settings.FetchFlightStatusProvider(app)
 	if provider == nil {
 		return nil, ErrNoProvider
 	}
-	tracker, tracks := provider.(flights.Tracker)
-	if tracks {
-		last, _ := recent(booking, now, ShowFor)
-		maxAge = tracker.RefreshEvery(booking.Leg, last.status, now)
+	if tracker, ok := provider.(flights.Tracker); ok {
+		return track(app, booking, config, tracker, now)
 	}
-	if last, ok := recent(booking, now, maxAge); ok {
+	return viewPaid(app, booking, config, provider, now), nil
+}
+
+// track asks a provider that follows aircraft, as often as it wants to be.
+func track(app core.App, booking Booking, config *flights.FlightInfoProviderConfig, tracker flights.Tracker, now time.Time) (*flights.FlightStatus, error) {
+	key := "flight-track-" + booking.key()
+	last := answer{}
+	if kept, found := cache.Get(key); found {
+		last, _ = kept.(answer)
+	}
+	if !last.at.IsZero() && now.Sub(last.at) < tracker.RefreshEvery(booking.Leg, last.status, now) {
 		if last.status == nil {
 			return nil, errRecentlyFailed
 		}
 		return last.status, nil
 	}
-
-	if !tracks {
-		if err := settings.CountFlightLookup(app, now); err != nil {
-			app.Logger().Error("Could not count a flight lookup", "error", err)
-		}
-	}
-	status, err := provider.GetFlightStatus(booking.Leg, config)
+	status, err := tracker.GetFlightStatus(booking.Leg, config)
 	if errors.Is(err, flights.ErrNothingKnown) {
 		return nil, err
 	}
@@ -65,6 +59,6 @@ func Look(app core.App, booking Booking, now time.Time, maxAge time.Duration) (*
 		app.Logger().Warn("Could not look up the flight's status", "flight", booking.Leg.FlightNumber, "error", err)
 		status = nil
 	}
-	cache.Set("flight-status-"+booking.key(), answer{status: status, at: now}, ShowFor)
+	cache.Set(key, answer{status: status, at: now}, ShowFor)
 	return status, err
 }

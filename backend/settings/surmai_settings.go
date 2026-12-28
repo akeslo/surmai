@@ -75,6 +75,7 @@ func FetchFlightInfoProvider(app core.App) (*flights.FlightInfoProviderConfig, f
 
 	if config.Provider == "flightaware" {
 		flightsDataProvider = flightaware.FlightAware{BaseURL: config.BaseUrl}
+		config.Meter = meter{app}
 	} else if config.Provider == "adsbdb" {
 		flightsDataProvider = adsdb.AdsbDbCom{BaseURL: config.BaseUrl}
 	} else if config.Provider == "adsb" {
