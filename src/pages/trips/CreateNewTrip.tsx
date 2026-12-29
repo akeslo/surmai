@@ -76,7 +76,7 @@ export const CreateNewTrip = () => {
             <Button variant="default" onClick={() => navigate(-1)}>
               {t('cancel', 'Cancel')}
             </Button>
-            <Button disabled={!form.isValid()} loading={creatingTrip} type={'submit'}>
+            <Button loading={creatingTrip} type={'submit'}>
               {t('create_trip', 'Create Trip')}
             </Button>
           </FormActions>
