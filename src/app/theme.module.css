@@ -200,3 +200,34 @@
 .inputDescription {
   color: var(--mantine-color-dimmed);
 }
+
+/* On a touch screen the words of a checkbox belong to it, and the row is 44px high */
+@media (max-width: $mantine-breakpoint-sm), (pointer: coarse) {
+  .checkLabel {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -10px;
+  }
+
+  /* Its box is 24px; the space around it counts as well */
+  .check {
+    position: relative;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -11px;
+    }
+  }
+
+  .segmentLabel {
+    display: grid;
+    place-items: center;
+    min-height: 36px;
+  }
+}
+
+.segments {
+  background: var(--trip-page);
+}

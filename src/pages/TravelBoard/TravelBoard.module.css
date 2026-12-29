@@ -390,8 +390,10 @@
 }
 
 .trip {
+  position: relative;
+  min-height: 60px;
   display: grid;
-  grid-template-columns: rem(28px) minmax(0, 1.6fr) minmax(0, 0.7fr) minmax(0, 0.8fr) minmax(6.5rem, auto);
+  grid-template-columns: 44px minmax(0, 1.6fr) minmax(0, 0.7fr) minmax(0, 0.8fr) minmax(6.5rem, auto);
   align-items: center;
   gap: 12px;
   padding: 7px 16px;
@@ -401,14 +403,14 @@
   }
 
   @media (max-width: $mantine-breakpoint-sm) {
-    grid-template-columns: rem(28px) minmax(0, 1fr) auto;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
   }
 }
 
 .swatch {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--mantine-radius-sm);
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
 }
 
 .tripName {
@@ -420,6 +422,13 @@
 .tripLink {
   color: var(--mantine-color-text);
   text-decoration: none;
+
+  /* The whole row opens the trip */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
 
   &:hover,
   &:focus-visible {

@@ -19,7 +19,7 @@ import type { PageSection } from '@src/components/util/SectionedPage.tsx';
 import type { ReactNode } from 'react';
 
 const Panel = ({ children }: { children: ReactNode }) => (
-  <Card withBorder radius="md" padding="md">
+  <Card withBorder padding="md">
     {children}
   </Card>
 );

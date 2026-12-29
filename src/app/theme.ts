@@ -13,6 +13,7 @@ import {
   Modal,
   Paper,
   Radio,
+  SegmentedControl,
   Table,
   Tabs,
   Input,
@@ -248,8 +249,12 @@ export const buildTheme = (seed: TripSeed = seedOfChoice()) => {
       Tooltip: Tooltip.extend({ defaultProps: { radius: 'sm' } }),
       Table: Table.extend({ classNames: { th: classes.th } }),
       Input: Input.extend({ classNames: { wrapper: classes.inputWrapper, input: classes.input } }),
-      Checkbox: Checkbox.extend({ classNames: { input: classes.check } }),
-      Radio: Radio.extend({ classNames: { radio: classes.check } }),
+      Checkbox: Checkbox.extend({ classNames: { input: classes.check, label: classes.checkLabel } }),
+      SegmentedControl: SegmentedControl.extend({
+        defaultProps: { radius: 'md' },
+        classNames: { root: classes.segments, label: classes.segmentLabel },
+      }),
+      Radio: Radio.extend({ classNames: { radio: classes.check, label: classes.checkLabel } }),
       InputClearButton: { defaultProps: { 'aria-label': i18n.t('clear', 'Clear') } },
       InputWrapper: InputWrapper.extend({
         classNames: { label: classes.inputLabel, description: classes.inputDescription },

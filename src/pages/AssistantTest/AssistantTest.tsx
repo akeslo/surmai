@@ -406,7 +406,7 @@ const DryRunResult = ({ result }: { result: AssistantDryRun }) => {
       </Card>
 
       {result.notes.length > 0 && (
-        <Alert variant="light" color="blue" icon={<IconInfoCircle />} title={t('assistant_test_notes', 'Notes')}>
+        <Alert variant="light" icon={<IconInfoCircle />} title={t('assistant_test_notes', 'Notes')}>
           <List size="sm">
             {result.notes.map((note) => (
               <List.Item key={note}>{note}</List.Item>

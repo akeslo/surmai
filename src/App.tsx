@@ -102,7 +102,7 @@ function App() {
       <SkipLink />
       <AppShell.Header className={classes.header}>
         <Group h={'100%'} px={{ base: 'sm', sm: 'md' }} justify={'space-between'} wrap="nowrap">
-          <Group gap={'xs'} align={'center'} wrap="nowrap" miw={0} h={'100%'} style={{ overflow: 'hidden' }}>
+          <Group gap={'xs'} align={'center'} wrap="nowrap" miw={0} h={'100%'}>
             <Burger
               opened={opened}
               onClick={toggle}

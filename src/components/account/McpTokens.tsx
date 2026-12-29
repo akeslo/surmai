@@ -174,7 +174,7 @@ const TimezoneNotice = ({ status }: { status: McpStatus }) => {
   const timezone = status.timezone || 'UTC';
 
   return (
-    <Alert icon={<IconClock />} color={status.timezoneFromProfile ? 'blue' : 'yellow'} variant="light">
+    <Alert icon={<IconClock />} color={status.timezoneFromProfile ? 'brand' : 'yellow'} variant="light">
       <Text size="sm">
         {status.timezoneFromProfile
           ? t(

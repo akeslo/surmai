@@ -1,0 +1,24 @@
+/* A page that could not be shown: a sheet with what happened and the way on */
+.root {
+  max-width: 34rem;
+  margin: clamp(16px, 10vh, 96px) auto 0;
+  padding: 28px 24px;
+  border-radius: var(--surmai-sheet);
+  background: var(--surmai-surface);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: var(--surmai-tint);
+  color: var(--surmai-tint-text);
+}
+
+.text {
+  margin: 8px 0 20px;
+  color: var(--mantine-color-dimmed);
+}

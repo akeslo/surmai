@@ -1,5 +1,5 @@
 .description {
-  padding: 10px 16px 0;
+  padding: 10px 16px 12px;
   font-size: var(--mantine-font-size-sm);
   white-space: pre-wrap;
 }

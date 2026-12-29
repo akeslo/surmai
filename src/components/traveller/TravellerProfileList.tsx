@@ -232,7 +232,7 @@ export const TravellerProfileList = () => {
   );
 
   const list = (
-    <Card withBorder p={0} className={isMobile ? undefined : classes.sidebar}>
+    <Card withBorder className={classes.sidebar}>
       <div className={classes.sidebarHead}>
         <h2 className={classes.panelTitle}>{t('travellers', 'Travelers')}</h2>
         {profiles && <span className={classes.count}>{profiles.length}</span>}
@@ -340,7 +340,6 @@ export const TravellerProfileList = () => {
   const privacy = (
     <Alert
       variant="light"
-      color="blue"
       mb="md"
       icon={<IconShieldLock size={18} />}
       title={t('traveller_profiles_privacy_title', 'Who can see these profiles')}

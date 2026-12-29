@@ -107,7 +107,6 @@ export const Attachments = ({
                     openContextModal({
                       modal: 'attachmentViewer',
                       title: entry.name,
-                      radius: 'md',
                       withCloseButton: true,
                       fullScreen: isMobile,
                       size: 'auto',

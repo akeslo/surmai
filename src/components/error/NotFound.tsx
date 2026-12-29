@@ -1,28 +1,27 @@
-import { Button, Container, Group, Text, Title } from '@mantine/core';
-import { useNavigate } from 'react-router-dom';
+import { Button, Text, Title } from '@mantine/core';
+import { IconMapQuestion } from '@tabler/icons-react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 
-import classes from '@src/components/error/NotFound.module.css';
+import classes from '@src/components/error/ErrorPage.module.css';
 
 export const NotFound = () => {
-  const navigate = useNavigate();
+  const { t } = useTranslation();
 
   return (
-    <Container className={classes.root}>
-      <div className={classes.label}>404</div>
-      <Title className={classes.title}>You have found a secret place.</Title>
-      <Text c="dimmed" size="lg" ta="center" className={classes.description}>
-        Unfortunately, this is only a 404 page. You may have mistyped the address, or the page has been moved to another
-        URL.
+    <section className={classes.root}>
+      <span className={classes.icon} aria-hidden>
+        <IconMapQuestion size={28} stroke={1.75} />
+      </span>
+      <Title order={1} size="h2">
+        {t('not_found_title', 'There is nothing here')}
+      </Title>
+      <Text className={classes.text}>
+        {t('not_found_text', 'The address may be wrong, or this was deleted or is not shared with you.')}
       </Text>
-      <Group justify="center">
-        <Button
-          variant="subtle"
-          size="md"
-          onClick={() => navigate('/', { replace: true })}
-        >
-          Take me back to home page
-        </Button>
-      </Group>
-    </Container>
+      <Button component={Link} to="/" replace>
+        {t('not_found_home', 'Back to your trips')}
+      </Button>
+    </section>
   );
 };

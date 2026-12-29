@@ -106,7 +106,8 @@ const Layers = ({
         <Polyline
           key={`${route.from.code}-${route.to.code}`}
           positions={points}
-          pathOptions={{ className: 'surmai-route', weight: 2, opacity: 0.85 }}
+          className="surmai-route"
+          pathOptions={{ weight: 2, opacity: 0.85 }}
         />
       ))}
       {places.map((place) => (
@@ -114,7 +115,8 @@ const Layers = ({
           key={place.id}
           center={at(place.lat, place.lng)}
           radius={6}
-          pathOptions={{ className: 'surmai-place', weight: 2, fillOpacity: 1 }}
+          className="surmai-place"
+          pathOptions={{ weight: 2, fillOpacity: 1 }}
         >
           <Popup>
             <Stack gap={2}>

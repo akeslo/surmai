@@ -46,4 +46,8 @@
   gap: 2px;
   min-height: 24px;
   margin-bottom: 4px;
+
+  @media (max-width: $mantine-breakpoint-sm), (pointer: coarse) {
+    min-height: 44px;
+  }
 }

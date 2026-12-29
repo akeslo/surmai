@@ -26,7 +26,6 @@ export const openEditTrip = ({ trip, t, isMobile, refetch }: Context) =>
   openContextModal({
     modal: 'editBasicInfoForm',
     title: t('edit_trip', 'Edit Trip'),
-    radius: 'md',
     size: 'auto',
     withCloseButton: false,
     fullScreen: isMobile,
@@ -37,7 +36,6 @@ export const openCoverImage = ({ trip, t, isMobile, refetch }: Context) =>
   openContextModal({
     modal: 'uploadImageForm',
     title: t('trip_add_cover_image', 'Add Cover Image'),
-    radius: 'md',
     withCloseButton: false,
     size: 'auto',
     fullScreen: isMobile,
@@ -53,7 +51,6 @@ export const openCollaborators = ({ trip, t, isMobile, refetch }: Context) =>
   openContextModal({
     modal: 'collaboratorsForm',
     title: t('trip_invite_collaborators', 'Invite Collaborators'),
-    radius: 'md',
     withCloseButton: false,
     fullScreen: isMobile,
     size: 'auto',

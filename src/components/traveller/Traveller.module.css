@@ -241,8 +241,12 @@
   position: sticky;
   top: calc(rem(52px) + var(--mantine-spacing-md));
   display: grid;
-  gap: 6px;
-  padding: 6px;
+  gap: 10px;
+  padding: 10px;
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    position: static;
+  }
 }
 
 .sidebarHead {
@@ -250,7 +254,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 4px 4px 0 10px;
+  padding: 2px 6px 0 8px;
 }
 
 .navList {
@@ -286,6 +290,10 @@
   gap: 2px;
   min-height: 24px;
   margin-bottom: 6px;
+
+  @media (max-width: $mantine-breakpoint-sm), (pointer: coarse) {
+    min-height: 44px;
+  }
 }
 
 /* One traveler, open */
@@ -362,6 +370,10 @@
     display: inline-flex;
     align-items: center;
     min-height: 24px;
+
+    @media (max-width: $mantine-breakpoint-sm), (pointer: coarse) {
+      min-height: 44px;
+    }
   }
 }
 

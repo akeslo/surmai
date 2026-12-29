@@ -1,4 +1,4 @@
-import { Text, Title } from '@mantine/core';
+import { Title } from '@mantine/core';
 import dayjs from 'dayjs';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -48,8 +48,7 @@ export const Countdown = ({ to, daysOnly = false }: { to: dayjs.Dayjs; daysOnly?
     <div className={`${classes.countdown} surmai-numbers`} role="timer" aria-label={to.from(now)}>
       {shown.map((unit) => (
         <div className={classes.unit} key={unit.label}>
-          <b>{unit.value}</b>
-          <span>{unit.label}</span>
+          <b>{unit.value}</b> <span>{unit.label}</span>
         </div>
       ))}
     </div>
@@ -72,11 +71,17 @@ export const UpNextCard = ({ event }: { event: AgendaEvent }) => {
       className={classes.hero}
       aria-label={`${t('up_next', 'Up next')}: ${text.title}`}
     >
-      <Text className={classes.heroEyebrow} component="div">
-        {[t('up_next', 'Up next'), text.kind, event.trip.name].join(' · ')}
-      </Text>
+      <div className={classes.heroHead}>
+        <Title order={2} className={classes.heroTitle}>
+          {text.title}
+        </Title>
+        {!event.untimed && <Countdown to={event.at} />}
+      </div>
+      <p className={classes.heroTrip}>
+        {[!text.title.startsWith(text.kind) && text.kind, event.trip.name].filter(Boolean).join(' · ')}
+      </p>
 
-      {text.from && text.to ? (
+      {text.from && text.to && (
         <div className={classes.pass}>
           <div className={classes.end}>
             <div className={classes.code}>{text.from.code}</div>
@@ -94,13 +99,7 @@ export const UpNextCard = ({ event }: { event: AgendaEvent }) => {
             {text.to.name && <div className={classes.placeName}>{text.to.name}</div>}
           </div>
         </div>
-      ) : (
-        <Title order={2} className={classes.heroTitle}>
-          {text.title}
-        </Title>
       )}
-
-      {!event.untimed && <Countdown to={event.at} />}
 
       {event.kind === 'flight' && event.transportation && (
         <div className={classes.heroStatus}>

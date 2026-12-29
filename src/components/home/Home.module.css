@@ -48,7 +48,7 @@
   margin-bottom: var(--mantine-spacing-md);
 }
 
-/* Small capitals at the top of a card */
+/* The name of a card */
 .cardTitle {
   margin: 0;
   font-size: var(--mantine-font-size-lg);
@@ -95,54 +95,31 @@
   color: var(--surmai-accent);
 }
 
-/* Up next, or the next trip */
+/* What is next, in the strong colour of the trip, as inside a trip */
 .hero {
-  background-size: cover;
-  background-position: center;
-  position: relative;
-  overflow: hidden;
-  color: var(--mantine-color-white);
-  background: var(--surmai-hero);
-  border: 0;
-  border-radius: var(--mantine-radius-lg);
-  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
-  box-shadow: var(--mantine-shadow-sm);
-  text-decoration: none;
   display: block;
-
-  &::after {
-    content: '';
-    position: absolute;
-    right: -70px;
-    top: -70px;
-    width: 240px;
-    height: 240px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.06);
-    pointer-events: none;
-  }
+  padding: 16px 20px 18px;
+  border-radius: var(--surmai-sheet);
+  background: var(--trip-block);
+  color: #ffffff;
+  text-decoration: none;
 
   @media (max-width: $mantine-breakpoint-sm) {
-    padding: var(--mantine-spacing-md);
+    padding: 16px;
   }
 }
 
-/* A cover photo under a shade, so the white text stays readable */
-.heroCover::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(10, 12, 18, 0.25) 0%, rgba(10, 12, 18, 0.75) 100%);
+.heroHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
 }
 
-.heroContent {
-  position: relative;
-  z-index: 1;
-}
-
-.heroEyebrow {
-  font-size: var(--mantine-font-size-xs);
-  font-weight: 700;
+.heroTrip {
+  margin: 2px 0 0;
+  color: var(--trip-block-text);
 }
 
 .pass {
@@ -201,36 +178,21 @@
 }
 
 .heroTitle {
-  font-size: 1.25rem;
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  margin: var(--mantine-spacing-xs) 0 2px;
+  min-width: 0;
+  font-size: 1.375rem;
+  line-height: 1.25;
   color: inherit;
+  overflow-wrap: anywhere;
 }
 
 .countdown {
   display: flex;
-  gap: var(--mantine-spacing-xs);
-  margin-top: var(--mantine-spacing-sm);
-}
-
-.unit {
-  min-width: 48px;
-  padding: 4px 8px;
-  border-radius: var(--mantine-radius-md);
-  background: rgba(0, 0, 0, 0.16);
-  text-align: center;
-
-  & b {
-    display: block;
-    font-size: 1.125rem;
-    line-height: 1.1;
-  }
-
-  & span {
-    font-size: var(--mantine-font-size-xs);
-  }
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
 }
 
 .heroMeta {
@@ -254,11 +216,12 @@
 
 .day {
   flex: none;
-  min-width: 54px;
-  padding: 5px 8px;
-  border-radius: var(--mantine-radius-md);
-  border: 1px solid var(--surmai-border);
-  background: var(--surmai-surface-2);
+  min-width: 52px;
+  min-height: 56px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: var(--trip-page);
   text-align: center;
   color: var(--mantine-color-text);
   cursor: pointer;
@@ -428,9 +391,9 @@
 
 .swatchSmall {
   flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--mantine-radius-sm);
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
 }
 
 .planName {
@@ -543,7 +506,7 @@
   position: relative;
   display: grid;
   /* On a phone where it stands goes below, to leave the name its line */
-  grid-template-columns: rem(28px) minmax(0, 1fr);
+  grid-template-columns: 44px minmax(0, 1fr);
   grid-template-areas:
     'swatch name'
     '. dates'
@@ -552,8 +515,8 @@
   column-gap: var(--mantine-spacing-sm);
   row-gap: 3px;
   align-items: start;
-  padding: 7px 16px;
-  min-height: 48px;
+  padding: 9px 16px;
+  min-height: 60px;
 
   & + & {
     border-top: 1px solid var(--surmai-border);
@@ -603,7 +566,7 @@
 
 @container (min-width: 30rem) {
   .tripRow {
-    grid-template-columns: rem(28px) minmax(0, 1fr) auto;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
     grid-template-areas:
       'swatch name phase'
       '. dates dates'
@@ -652,8 +615,8 @@
 }
 
 .tripLink {
-  font-weight: 650;
-  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  font-size: var(--mantine-font-size-md);
   color: var(--mantine-color-text);
   text-decoration: none;
 
@@ -808,6 +771,10 @@
   display: inline-flex;
   align-items: center;
   min-height: 24px;
+
+  @media (max-width: $mantine-breakpoint-sm), (pointer: coarse) {
+    min-height: 44px;
+  }
 }
 
 .heroStatus {

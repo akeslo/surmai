@@ -40,7 +40,6 @@ export const UserAvatarForm = () => {
             openContextModal({
               modal: 'uploadImageForm',
               title: t('user_change_avatar', 'Update User Avatar'),
-              radius: 'md',
               withCloseButton: false,
               size: 'auto',
               fullScreen: isMobile,

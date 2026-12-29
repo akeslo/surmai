@@ -25,19 +25,15 @@ export const CurrencyInput = ({
       {...currencyCodeProps}
       data={currencyCodes}
       searchable
-      rightSectionWidth={28}
+      rightSectionWidth={24}
       withCheckIcon={false}
       styles={{
         input: {
           fontWeight: 500,
-          // borderTop: 'none',
-          // borderBottom: 'none',
-          marginBottom: '5px',
-
           borderTopLeftRadius: 0,
           borderBottomLeftRadius: 0,
           width: rem(92),
-          marginRight: rem(-2),
+          paddingInline: `${rem(10)} ${rem(24)}`,
         },
       }}
     />

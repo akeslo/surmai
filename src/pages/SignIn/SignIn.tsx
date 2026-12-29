@@ -214,7 +214,6 @@ export const SignIn = () => {
               />
               <Anchor
                 size="sm"
-                mih={24}
                 component="button"
                 type="button"
                 onClick={() => {
@@ -235,7 +234,6 @@ export const SignIn = () => {
                   {t('no_account', 'Do not have an account yet?')}{' '}
                   <Anchor
                     size="sm"
-                    mih={24}
                     component="button"
                     type="button"
                     onClick={() => {

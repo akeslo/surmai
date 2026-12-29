@@ -68,7 +68,7 @@ export const TravellerAdmin = () => {
   };
 
   return (
-    <Card withBorder radius="md" p={0} style={{ overflow: 'visible' }}>
+    <Card withBorder p={0} style={{ overflow: 'visible' }}>
       <div className={classes.toolbar}>
         <TextInput
           className={classes.search}

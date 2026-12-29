@@ -36,3 +36,12 @@
   font-size: 1.25rem;
   margin-bottom: var(--mantine-spacing-xs);
 }
+
+/* Links that are buttons, such as "Forgot Password" */
+.card button {
+  min-height: 24px;
+
+  @media (max-width: $mantine-breakpoint-sm), (pointer: coarse) {
+    min-height: 44px;
+  }
+}
