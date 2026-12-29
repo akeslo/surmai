@@ -25,7 +25,8 @@ vi.mock('react-i18next', async (original) => ({
 }));
 const user = { email: 'ben@example.com' };
 vi.mock('@src/auth/useCurrentUser.ts', () => ({ useCurrentUser: () => ({ user }) }));
-vi.mock('@src/app/useSurmaiContext.ts', () => ({ useSurmaiContext: () => ({ isMobile: false }) }));
+const screenIs = { isMobile: false };
+vi.mock('@src/app/useSurmaiContext.ts', () => ({ useSurmaiContext: () => screenIs }));
 
 Object.defineProperty(document, 'fonts', { value: new EventTarget() });
 
@@ -82,6 +83,7 @@ beforeEach(async () => {
   } as unknown as SavedTrip);
 });
 afterEach(async () => {
+  screenIs.isMobile = false;
   await clearSavedData();
   setReachable(true);
 });
@@ -90,11 +92,19 @@ describe('packing for several people', () => {
   it('names a thing once, with a tick for each person', async () => {
     show();
     expect(await screen.findAllByText(/^white top$/i)).toHaveLength(1);
-    const chips = within(screen.getByRole('group', { name: 'White top' })).getAllByRole('checkbox');
+    const chips = within(screen.getByRole('row', { name: /White top/ })).getAllByRole('checkbox');
     expect(chips.map((chip) => chip.getAttribute('aria-label'))).toEqual(['White top, Ada', 'white top, Ben × 2']);
     // The categories only say whose it is, so there are no headings for them
     expect(screen.queryByRole('heading', { name: /Ada|Ben/ })).not.toBeInTheDocument();
     expect(screen.getByText('1 of 2 packed')).toBeInTheDocument();
+  });
+
+  it('has the ticks under the name on a phone', async () => {
+    screenIs.isMobile = true;
+    show();
+    const chips = within(await screen.findByRole('group', { name: 'White top' })).getAllByRole('checkbox');
+    expect(chips.map((chip) => chip.getAttribute('aria-label'))).toEqual(['White top, Ada', 'white top, Ben × 2']);
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
   it('ticks one person with the keyboard and without a connection', async () => {
@@ -116,7 +126,7 @@ describe('packing for several people', () => {
   it('shows single entries for one person', async () => {
     show();
     await userEvent.click(await screen.findByRole('button', { name: /^Ben/ }));
-    expect(screen.queryByRole('group', { name: 'White top' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.getAllByRole('checkbox')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Edit white top' })).toBeInTheDocument();
   });
@@ -129,8 +139,8 @@ describe('packing for several people', () => {
     await waitFor(async () => {
       expect((await getOutbox()).map(({ recordId, action }) => [recordId, action])).toEqual([['2', 'delete']]);
     });
-    expect(screen.queryByRole('group', { name: 'White top' })).not.toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: 'White top' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /white top, Ben/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'White top, Ada' })).toBeInTheDocument();
   });
 
   it('lets someone who may only read the trip tick what is theirs', async () => {
