@@ -58,9 +58,7 @@
 }
 
 .sectionLabel {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 700;
   color: var(--mantine-color-dimmed);
   margin-bottom: 6px;
@@ -145,7 +143,7 @@
 }
 
 .credit {
-  font-size: 11px;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
   text-align: center;
   padding: var(--mantine-spacing-xs);

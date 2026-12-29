@@ -5,7 +5,7 @@
 .header {
   background: var(--surmai-header-bg);
   backdrop-filter: saturate(160%) blur(10px);
-  border-bottom: 1px solid var(--surmai-border);
+  border-bottom: 0;
   /* Clear of the notch and the rounded corners, now that the page reaches under them */
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
 }
@@ -15,9 +15,17 @@
   display: flex;
   align-items: center;
   height: 100%;
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: -0.01em;
   overflow: hidden;
+}
+
+.burger {
+  flex: none;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: -8px;
 }
 
 .navbar {
@@ -41,6 +49,7 @@
   --page-top: var(--mantine-spacing-md);
   --page-side: var(--mantine-spacing-lg);
   --page-bottom: var(--mantine-spacing-xl);
+  --bottom-bar: 0px;
   padding: var(--page-top) var(--page-side) var(--page-bottom);
 
   @media (max-width: $mantine-breakpoint-sm) {
@@ -48,6 +57,12 @@
     --page-side: var(--mantine-spacing-sm);
     --page-bottom: var(--mantine-spacing-lg);
   }
+}
+
+/* Clear of the bar at the thumb */
+.page[data-bar] {
+  --bottom-bar: calc(84 * var(--surmai-px) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--page-bottom) + var(--bottom-bar));
 }
 
 /* A page with its own surface takes the whole width */
@@ -59,12 +74,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 32px;
-  width: 270px;
-  padding: 0 8px 0 10px;
-  border: 1px solid var(--surmai-border);
+  height: 38px;
+  width: 290px;
+  padding: 0 8px 0 12px;
+  border: 1px solid transparent;
   border-radius: var(--mantine-radius-md);
-  background: var(--surmai-surface-2);
+  background: var(--surmai-surface);
   color: var(--mantine-color-dimmed);
   font-size: var(--mantine-font-size-sm);
 
@@ -74,7 +89,7 @@
   }
 
   &:hover {
-    border-color: var(--mantine-color-default-border);
+    border-color: var(--surmai-field-border);
     color: var(--mantine-color-text);
   }
 }

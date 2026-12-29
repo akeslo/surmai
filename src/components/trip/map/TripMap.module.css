@@ -79,9 +79,9 @@
 }
 
 .cardTitle {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
+  margin: 0;
+  font-size: var(--mantine-font-size-lg);
   font-weight: 700;
-  color: var(--mantine-color-dimmed);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
 }

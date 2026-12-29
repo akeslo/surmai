@@ -7,9 +7,7 @@
   padding: 10px 12px;
   margin-bottom: var(--mantine-spacing-sm);
   background: var(--surmai-surface);
-  border: 1px solid var(--surmai-border);
-  border-radius: var(--mantine-radius-lg);
-  box-shadow: var(--mantine-shadow-xs);
+  border-radius: var(--surmai-sheet);
 
   @media (max-width: $mantine-breakpoint-sm) {
     display: grid;

@@ -14,7 +14,7 @@
   justify-content: space-between;
   gap: var(--mantine-spacing-sm);
   margin: 0;
-  padding: 10px 14px 4px;
+  padding: 10px 16px 4px;
   font-size: var(--mantine-font-size-xs);
   font-weight: 700;
   color: var(--mantine-color-dimmed);
@@ -30,7 +30,7 @@
   column-gap: var(--mantine-spacing-sm);
   row-gap: 2px;
   min-height: 44px;
-  padding: 4px 8px 4px 14px;
+  padding: 4px 8px 4px 16px;
 
   &:hover,
   &:focus-within {
@@ -172,7 +172,7 @@
 .add {
   display: flex;
   gap: var(--mantine-spacing-xs);
-  padding: 8px 14px;
+  padding: 8px 16px;
 
   .rows + & {
     border-top: 1px solid var(--surmai-border);
@@ -189,7 +189,7 @@
 }
 
 .form {
-  padding: 10px 14px 0;
+  padding: 10px 16px 0;
 }
 
 .formFields {

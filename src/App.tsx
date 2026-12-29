@@ -11,7 +11,6 @@ import {
   Text,
   UnstyledButton,
   useMantineColorScheme,
-  useMantineTheme,
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconInfoCircle, IconSearch, IconWifiOff } from '@tabler/icons-react';
@@ -24,6 +23,7 @@ import { useSurmaiContext } from '@src/app/useSurmaiContext.ts';
 import classes from '@src/App.module.css';
 import { useCurrentUser } from '@src/auth/useCurrentUser.ts';
 import { Error } from '@src/components/error/Error.tsx';
+import { AppTabBar } from '@src/components/nav/AppTabBar.tsx';
 import { JumpTo } from '@src/components/nav/JumpTo.tsx';
 import { Navbar } from '@src/components/nav/Navbar.tsx';
 import { PageChange, SkipLink } from '@src/components/nav/PageChange.tsx';
@@ -40,7 +40,7 @@ import type { MantineColorScheme } from '@mantine/core';
 
 function App() {
   const [opened, { toggle, close }] = useDisclosure();
-  const { demoMode, changeColor, offline } = useSurmaiContext();
+  const { demoMode, changeColor, offline, primaryColor, isMobile } = useSurmaiContext();
   const { pathname, key: locationKey } = useLocation();
 
   useDefaultPageTitle();
@@ -52,9 +52,11 @@ function App() {
   // Only the trip list and the trips themselves are saved on the device
   const availableOffline = pathname === '/' || (/^\/trips(\/[^/]+)?\/?$/.test(pathname) && pathname !== '/trips/create');
 
+  // A trip has a bar of its own, and a form ends with its buttons
+  const showsBar = isMobile && !pathname.startsWith('/trips/');
+
   // this is the website appearance (light, dark, auto)
   const { colorScheme: currentAppearance, setColorScheme: setAppearance } = useMantineColorScheme();
-  const { primaryColor } = useMantineTheme();
 
   useEffect(() => {
     let renderRequired = false;
@@ -87,9 +89,9 @@ function App() {
 
   return (
     <AppShell
-      header={{ height: `calc(${rem('48px')} + env(safe-area-inset-top, 0px))` }}
+      header={{ height: `calc(${rem('56px')} + env(safe-area-inset-top, 0px))` }}
       navbar={{
-        width: { base: rem('260px'), sm: rem('64px') },
+        width: { base: rem('260px'), sm: rem('84px'), lg: rem('232px') },
         breakpoint: 'sm',
         collapsed: { mobile: !opened },
       }}
@@ -106,6 +108,7 @@ function App() {
               onClick={toggle}
               hiddenFrom="sm"
               size="sm"
+              className={classes.burger}
               aria-label={t('navigation_menu', 'Navigation menu')}
             />
             <Box component="div" id={'app-header'} className={classes.headerTitle} miw={0} />
@@ -146,7 +149,7 @@ function App() {
         />
       </AppShell.Navbar>
       <AppShell.Main id="main" tabIndex={-1} className={classes.main}>
-        <div className={classes.page}>
+        <div className={classes.page} data-bar={showsBar || undefined}>
           {/* Going anywhere, also to the same page again, leaves the error page */}
           <ErrorBoundary FallbackComponent={Error} resetKeys={[locationKey]}>
             {demoMode && (
@@ -169,6 +172,7 @@ function App() {
           </ErrorBoundary>
         </div>
       </AppShell.Main>
+      {showsBar && <AppTabBar />}
       <JumpTo />
       <PageChange />
     </AppShell>

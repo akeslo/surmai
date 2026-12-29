@@ -11,8 +11,7 @@
   max-width: 380px;
   padding: var(--mantine-spacing-xl);
   background: var(--surmai-surface);
-  border: 1px solid var(--surmai-border);
-  border-radius: var(--mantine-radius-lg);
+  border-radius: var(--surmai-sheet);
   box-shadow: var(--mantine-shadow-sm);
 }
 
@@ -29,7 +28,7 @@
   width: 34px;
   height: 34px;
   border-radius: var(--mantine-radius-md);
-  background: var(--surmai-rail);
+  background: var(--trip-block);
   color: var(--mantine-color-white);
 }
 

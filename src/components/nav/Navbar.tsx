@@ -1,5 +1,5 @@
-import { Group, rem, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core';
-import { useClickOutside } from '@mantine/hooks';
+import { rem, Stack, Tooltip, UnstyledButton } from '@mantine/core';
+import { useClickOutside, useMediaQuery } from '@mantine/hooks';
 import {
   IconChartBar,
   IconEPassport,
@@ -26,9 +26,13 @@ interface NavbarLinkProps {
   onClick?(): void;
 }
 
+/** From here on the names stand beside the icons, as in Navbar.module.css */
+const WITH_NAMES = '(min-width: 75em)';
+
 function NavbarLink({ icon: Icon, label, active, onClick }: NavbarLinkProps) {
+  const named = useMediaQuery(WITH_NAMES);
   return (
-    <Tooltip label={label} position="right" transitionProps={{ duration: 0 }}>
+    <Tooltip label={label} disabled={named} position="right" transitionProps={{ duration: 0 }}>
       <UnstyledButton
         onClick={onClick}
         className={classes.link}
@@ -36,10 +40,8 @@ function NavbarLink({ icon: Icon, label, active, onClick }: NavbarLinkProps) {
         aria-label={label}
         aria-current={active ? 'page' : undefined}
       >
-        <Group>
-          <Icon style={{ width: rem(20), height: rem(20) }} stroke={1.5} />
-          <Text hiddenFrom={'sm'}>{label}</Text>
-        </Group>
+        <Icon size={22} stroke={1.75} aria-hidden />
+        <span className={classes.name}>{label}</span>
       </UnstyledButton>
     </Tooltip>
   );
@@ -70,7 +72,7 @@ export function Navbar({ close }: NavbarProps) {
       <NavbarLink
         {...link}
         key={link.label}
-        active={location.pathname === link.route}
+        active={location.pathname === link.route || (link.route === '/' && location.pathname.startsWith('/trips'))}
         onClick={() => {
           navigate(link.route);
           close && close();
@@ -96,7 +98,10 @@ export function Navbar({ close }: NavbarProps) {
           close && close();
         }}
       >
-        <FishOne size={26} />
+        <span className={classes.mark}>
+          <FishOne size={24} />
+        </span>
+        <span className={classes.name}>Surmai</span>
       </UnstyledButton>
       <div className={classes.navbarMain}>
         <Stack justify="center" gap={2}>
@@ -105,39 +110,23 @@ export function Navbar({ close }: NavbarProps) {
       </div>
 
       <Stack justify="center" gap={2}>
-        <Tooltip label={t('profile', 'Profile')} position="right" transitionProps={{ duration: 0 }}>
-          <UnstyledButton
-            onClick={() => {
-              navigate('/profile');
-              close && close();
-            }}
-            className={classes.link}
-            data-active={location.pathname === '/profile' || undefined}
-            aria-label={t('profile', 'Profile')}
-            aria-current={location.pathname === '/profile' ? 'page' : undefined}
-          >
-            <Group>
-              <IconUser style={{ width: rem(20), height: rem(20) }} stroke={1.5} />
-              <Text hiddenFrom={'sm'}>{t('profile', 'Profile')}</Text>
-            </Group>
-          </UnstyledButton>
-        </Tooltip>
-
-        <Tooltip label={t('logout', 'Logout')} position="right" transitionProps={{ duration: 0 }}>
-          <UnstyledButton
-            onClick={() => {
-              signOut();
-              close && close();
-            }}
-            className={classes.link}
-            aria-label={t('logout', 'Logout')}
-          >
-            <Group>
-              <IconLogout style={{ width: rem(20), height: rem(20) }} stroke={1.5} />
-              <Text hiddenFrom={'sm'}>{t('logout', 'Logout')}</Text>
-            </Group>
-          </UnstyledButton>
-        </Tooltip>
+        <NavbarLink
+          icon={IconUser}
+          label={t('profile', 'Profile')}
+          active={location.pathname === '/profile'}
+          onClick={() => {
+            navigate('/profile');
+            close && close();
+          }}
+        />
+        <NavbarLink
+          icon={IconLogout}
+          label={t('logout', 'Logout')}
+          onClick={() => {
+            signOut();
+            close && close();
+          }}
+        />
 
         {/*<div className={classes.link}>
           <UserButton />

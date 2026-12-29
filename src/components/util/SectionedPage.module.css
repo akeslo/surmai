@@ -24,10 +24,8 @@
 }
 
 .groupLabel {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-weight: 700;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
   color: var(--mantine-color-dimmed);
   padding: 8px 10px 4px;
 }

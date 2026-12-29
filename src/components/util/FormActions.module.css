@@ -1,6 +1,6 @@
 .actions {
   position: sticky;
-  bottom: calc(var(--mb-padding, 0px) * -1);
+  bottom: calc(var(--bottom-bar, 0px) - var(--mb-padding, 0px));
   z-index: 3;
   display: flex;
   justify-content: flex-end;

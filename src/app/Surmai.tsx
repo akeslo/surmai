@@ -3,23 +3,33 @@ import { DatesProvider } from '@mantine/dates';
 import { useMediaQuery } from '@mantine/hooks';
 import { ModalsProvider } from '@mantine/modals';
 import { Notifications } from '@mantine/notifications';
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { RouterProvider } from 'react-router-dom';
 
+import { followedColors, keepFollowedColors } from '@src/app/followedColors.ts';
 import { modals } from '@src/app/modals.ts';
 import { buildRouter } from '@src/app/routes.tsx';
 import { SurmaiContext } from '@src/app/SurmaiContext.tsx';
-import { buildTheme, surmaiCssVariables } from '@src/app/theme.ts';
+import { buildTheme, DEFAULT_COLOR, seedOfChoice, surmaiCssVariables } from '@src/app/theme.ts';
 import i18n from '@src/lib/i18n.ts';
 import { useAppUpdates } from '@src/lib/offline/appUpdates.ts';
 import { useReachable } from '@src/lib/offline/connectivity.ts';
 
+import type { TripSeed } from '@src/lib/tripColors.ts';
 import type { SiteSettings } from '@src/types/settings.ts';
 
 export const SurmaiApp = ({ settings }: { settings: SiteSettings }) => {
-  const [primaryColor, setPrimaryColor] = useState<string>('blueGray');
+  const [primaryColor, setPrimaryColor] = useState<string>(DEFAULT_COLOR);
+  const [shown, setShown] = useState<TripSeed>();
+  const [followed, setFollowed] = useState(followedColors);
   const reachable = useReachable();
-  const theme = buildTheme(primaryColor);
+  // The trip on screen, else the current or next one, unless the person chose a colour of their own
+  const seed = shown || (primaryColor === DEFAULT_COLOR ? followed : undefined);
+  const theme = useMemo(() => buildTheme(seed || seedOfChoice(primaryColor)), [seed, primaryColor]);
+  const followColors = useCallback((next: TripSeed | undefined) => {
+    keepFollowedColors(next);
+    setFollowed(next);
+  }, []);
   const isMobile = useMediaQuery('(max-width: 50em)');
   // Built once: a dialog opened before a rebuild would keep the old router and
   // navigate nowhere
@@ -27,6 +37,8 @@ export const SurmaiApp = ({ settings }: { settings: SiteSettings }) => {
   useAppUpdates();
 
   const value = {
+    showColors: setShown,
+    followColors,
     ...settings,
     offline: !reachable,
     primaryColor,

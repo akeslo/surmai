@@ -21,6 +21,7 @@ import { UpNextCard } from '@src/components/home/UpNextCard.tsx';
 import { useHomeData } from '@src/components/home/useHomeData.ts';
 import { YearStrip } from '@src/components/home/YearStrip.tsx';
 import { Header } from '@src/components/nav/Header.tsx';
+import { useFollowTrip } from '@src/components/trip/areas/useTripColors.ts';
 import { ImportTripAction } from '@src/components/trip/ImportTripAction.tsx';
 import { nextEvent, tripTodos } from '@src/lib/agenda.ts';
 import { getMyTravellerProfile, listInvitations, listTripTravellerProfiles } from '@src/lib/api';
@@ -67,6 +68,8 @@ export const MyTrips = () => {
   usePageTitle(t('home', 'Home'));
 
   const { upcoming, past, entries, agenda, underway, nextTrip } = useHomeData();
+
+  useFollowTrip(underway[0] || nextTrip, !!upcoming.data);
 
   const { data: invitations = [] } = useQuery<Invitation[]>({
     queryKey: ['listInvitations'],

@@ -116,7 +116,7 @@ export const TripAreasView = ({
   const { area, page } = readTripView(hash, search);
   const timeline = useTripTimeline(trip);
   const days = useTripDays(trip, timeline);
-  const { style, stays } = useTripColors(trip);
+  const { stays } = useTripColors(trip);
   const { ofEntry } = useEntryText();
   const formTitle = useEntryFormTitle();
   const canEdit = !!trip.canUpdate;
@@ -315,7 +315,7 @@ export const TripAreasView = ({
           {trip.name}
         </Text>
       </Header>
-      <div className={classes.screen} style={style} data-full-width data-wide={wide || undefined}>
+      <div className={classes.screen} data-full-width data-wide={wide || undefined}>
         <TripCover trip={trip} wide={wide} onOutOfSight={setScrolled} onEdit={edit} />
         <div className={classes.banner}>
           <TripOfflineStatus tripId={trip.id} banner />
@@ -357,7 +357,6 @@ export const TripAreasView = ({
         <>
           <EntrySheet
             item={item}
-            colors={style}
             onClose={() => setOpened(undefined)}
             onEdit={() => editItem('edit')}
             onDuplicate={() => editItem('copy')}

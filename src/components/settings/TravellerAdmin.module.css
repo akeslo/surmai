@@ -24,7 +24,7 @@
   grid-template-columns: auto minmax(0, 1.5fr) minmax(0, 1fr) rem(72px) auto;
   align-items: center;
   column-gap: var(--mantine-spacing-md);
-  padding: 7px 8px 7px 14px;
+  padding: 7px 8px 7px 16px;
 
   & + & {
     border-top: 1px solid var(--surmai-border);
@@ -92,7 +92,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--mantine-spacing-xs);
-  padding: 8px 10px 8px 14px;
+  padding: 8px 10px 8px 16px;
   background: var(--surmai-surface);
   border-top: 1px solid var(--surmai-border);
   border-radius: 0 0 var(--mantine-radius-lg) var(--mantine-radius-lg);
@@ -103,7 +103,7 @@
 }
 
 .empty {
-  padding: var(--mantine-spacing-md) 14px;
+  padding: var(--mantine-spacing-md) 16px;
   font-size: var(--mantine-font-size-sm);
   color: var(--mantine-color-dimmed);
 }

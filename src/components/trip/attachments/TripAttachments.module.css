@@ -3,18 +3,16 @@
   margin: var(--mantine-spacing-sm) 0 0;
   padding: 0;
   background: var(--surmai-surface);
-  border: 1px solid var(--surmai-border);
-  border-radius: var(--mantine-radius-lg);
-  box-shadow: var(--mantine-shadow-xs);
+  border-radius: var(--surmai-sheet);
   overflow: hidden;
 }
 
 .row {
   display: grid;
-  grid-template-columns: rem(30px) minmax(0, 1fr) auto;
+  grid-template-columns: rem(40px) minmax(0, 1fr) auto;
   gap: var(--mantine-spacing-sm);
   align-items: center;
-  padding: 6px 8px 6px 14px;
+  padding: 6px 8px 6px 16px;
   min-height: 46px;
 
   & + & {
@@ -30,9 +28,9 @@
 .icon {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--mantine-radius-sm);
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
   background: var(--surmai-tint);
   color: var(--surmai-tint-text);
 }

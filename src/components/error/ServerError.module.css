@@ -1,7 +1,8 @@
 .root {
   padding-top: rem(80px);
   padding-bottom: rem(120px);
-  background-color: var(--mantine-primary-color-filled);
+  border-radius: var(--surmai-sheet);
+  background-color: var(--trip-block);
 }
 
 .label {
@@ -10,7 +11,7 @@
   font-size: rem(220px);
   line-height: 1;
   margin-bottom: calc(var(--mantine-spacing-xl) * 1.5);
-  color: var(--mantine-primary-color-3);
+  color: var(--trip-block-text);
 
   @media (max-width: $mantine-breakpoint-sm) {
     font-size: rem(120px);
@@ -33,5 +34,5 @@
   margin: auto;
   margin-top: var(--mantine-spacing-xl);
   margin-bottom: calc(var(--mantine-spacing-xl) * 1.5);
-  color: var(--mantine-primary-color-1);
+  color: var(--trip-block-text);
 }
