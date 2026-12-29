@@ -13,6 +13,8 @@ const flightParts = (t: TFunction, values: Record<string, unknown>) => {
   const texts: Record<string, string> = {
     leaves: t('flight_status_leaves', 'Leaves {{time}}', values),
     leaves_late: t('flight_status_leaves_late', 'Leaves {{time}} instead of {{booked}}', values),
+    arrives_about: t('flight_status_arrives_about', 'Arrives about {{time}}', values),
+    at_about: t('flight_status_at_about', 'At about {{time}}', values),
     gate: t('flight_status_gate', 'Gate {{gate}}', values),
     terminal: t('flight_status_terminal', 'Terminal {{terminal}}', values),
   };
@@ -115,6 +117,10 @@ export const noticeText = (t: TFunction, notice: Notification, timeFormat = 'LT'
         title: t('notice_flight_baggage', '{{flight}}: bags at {{claim}}', values),
         text: flightParts(t, values),
       };
+    case 'flight_took_off':
+      return { title: t('notice_flight_took_off', '{{flight}} took off', values), text: flightParts(t, values) };
+    case 'flight_landed':
+      return { title: t('notice_flight_landed', '{{flight}} landed', values), text: flightParts(t, values) };
     case 'flight_cancelled':
       return {
         title: t('notice_flight_cancelled', '{{flight}} is cancelled', values),

@@ -37,6 +37,8 @@ const (
 	FlightReinstated      = "flight_reinstated"
 	FlightDiverted        = "flight_diverted"
 	FlightBaggage         = "flight_baggage"
+	FlightTookOff         = "flight_took_off"
+	FlightLanded          = "flight_landed"
 )
 
 // Groups are what a person can turn off for a device.
@@ -67,6 +69,8 @@ var groups = map[string]string{
 	FlightReinstated:      GroupFlights,
 	FlightDiverted:        GroupFlights,
 	FlightBaggage:         GroupFlights,
+	FlightTookOff:         GroupFlights,
+	FlightLanded:          GroupFlights,
 }
 
 // EmailSubject is the one value in a notice's data that never leaves for a

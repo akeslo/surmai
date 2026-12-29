@@ -51,6 +51,8 @@ func track(app core.App, booking Booking, config *flights.FlightInfoProviderConf
 		}
 		return last.status, nil
 	}
+	recall(app, booking, tracker)
+	config.Now = func() time.Time { return now }
 	status, err := tracker.GetFlightStatus(booking.Leg, config)
 	if errors.Is(err, flights.ErrNothingKnown) {
 		return nil, err

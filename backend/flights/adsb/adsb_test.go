@@ -198,7 +198,7 @@ func TestOtherAircraftWithTheCallSign(t *testing.T) {
 
 func TestAFlightIsLookedUpAroundItsTimeOnly(t *testing.T) {
 	s := newSky(t)
-	for _, at := range []time.Duration{-25 * time.Hour, -2 * time.Hour, 7 * time.Hour, 48 * time.Hour} {
+	for _, at := range []time.Duration{-25 * time.Hour, -2 * time.Hour, 16 * time.Hour, 48 * time.Hour} {
 		s.now = leaves.Add(at)
 		if _, err := s.provider.GetFlightStatus(testLeg(), nil); !errors.Is(err, flights.ErrNothingKnown) {
 			t.Errorf("at %s: %v", at, err)
@@ -290,5 +290,135 @@ func TestAnswersThatMakeNoSense(t *testing.T) {
 		if err == nil && status.Position != nil {
 			t.Errorf("%q gave a position", body)
 		}
+	}
+}
+
+func TestAFlightThatLeavesHoursLateIsStillFound(t *testing.T) {
+	// The feed knows nothing until it is in the air, long after it should have landed
+	s := newSky(t)
+	for at := -time.Hour; at < 9*time.Hour; at += 10 * time.Minute {
+		if status := s.look(at); status.Status != flights.StatusUnknown {
+			t.Fatalf("at %s: %+v", at, status)
+		}
+	}
+	s.plane(near(boston, -0.2), "4000", 220)
+	if status := s.look(9 * time.Hour); status.Status != flights.StatusDeparted || status.DepartureDelayMinutes < 500 {
+		t.Errorf("after take-off: %+v", status)
+	}
+	s.plane(atlanta, `"ground"`, 15)
+	if status := s.look(12 * time.Hour); status.Status != flights.StatusLanded {
+		t.Errorf("on the ground: %+v", status)
+	}
+}
+
+func TestNoLandingIsMadeUp(t *testing.T) {
+	for name, test := range map[string]struct {
+		at       flights.Point
+		altitude string
+	}{
+		"at cruise height":                     {halfway, "36000"},
+		"at cruise height over its airport":    {near(atlanta, 0.1), "36000"},
+		"high on the way in":                   {near(atlanta, 0.5), "9000"},
+		"low, but far away":                    {near(atlanta, 0.8), "2000"},
+		"so low that it lands somewhere else":  {near(atlanta, 0.3), "600"},
+		"just after take-off, near its origin": {near(boston, -0.1), "3000"},
+	} {
+		s := newSky(t)
+		s.plane(test.at, test.altitude, 250)
+		s.look(2 * time.Hour)
+		s.nothing()
+		for at := 2 * time.Hour; at < 6*time.Hour; at += 2 * time.Minute {
+			if status := s.look(at); status.Status == flights.StatusLanded {
+				t.Errorf("%s: landed at %s", name, at)
+				break
+			}
+		}
+	}
+}
+
+func TestAFeedThatFailsIsNoSilence(t *testing.T) {
+	s := newSky(t)
+	s.plane(near(atlanta, 0.1), "1500", 140)
+	s.look(3 * time.Hour)
+	s.code = http.StatusBadGateway
+	if status := s.look(3*time.Hour + 20*time.Minute); status.Status != flights.StatusDeparted {
+		t.Errorf("while the feed is down: %+v", status)
+	}
+	s.code = http.StatusOK
+	s.nothing()
+	if status := s.look(3*time.Hour + 30*time.Minute); status.Status != flights.StatusLanded {
+		t.Errorf("once it works again: %+v", status)
+	}
+}
+
+func TestARestartOnTheWay(t *testing.T) {
+	s := newSky(t)
+	restart := func() {
+		saved := s.provider.Seen(testLeg())
+		if saved == nil {
+			t.Fatal("nothing to go on with")
+		}
+		s.provider.Tracks = NewTracks()
+		s.provider.Tracks.gate.sleep = func(time.Duration) {}
+		if s.provider.Seen(testLeg()) != nil {
+			t.Fatal("something is known after a restart")
+		}
+		s.provider.Recall(testLeg(), saved)
+	}
+	if s.look(0); s.provider.Seen(testLeg()) != nil {
+		t.Error("nothing was seen yet")
+	}
+	s.plane(boston, `"ground"`, 0)
+	s.look(10 * time.Minute)
+	restart()
+	s.plane(near(boston, -0.2), "4000", 220)
+	s.look(30 * time.Minute)
+	restart()
+	s.nothing()
+	if status := s.look(40 * time.Minute); status.Status != flights.StatusDeparted || status.ActualDeparture == nil {
+		t.Errorf("after take-off: %+v", status)
+	}
+	// Down while it lands, with its approach the last there was
+	s.plane(near(atlanta, 0.1), "1500", 140)
+	s.look(3 * time.Hour)
+	restart()
+	s.nothing()
+	if status := s.look(3*time.Hour + 30*time.Minute); status.Status != flights.StatusLanded {
+		t.Errorf("landed in between: %+v", status)
+	}
+	restart()
+	if status := s.look(4 * time.Hour); status.Status != flights.StatusLanded {
+		t.Errorf("after it landed: %+v", status)
+	}
+	for _, saved := range []string{"", "null", "{}", "[1]", `{"airborne":true}`} {
+		empty := Provider{Tracks: NewTracks(), Now: s.provider.Now}
+		if empty.Recall(testLeg(), []byte(saved)); empty.Seen(testLeg()) != nil {
+			t.Errorf("%q was taken for a flight", saved)
+		}
+	}
+}
+
+func TestAnAircraftOnTheGroundThatSendsAnAltitude(t *testing.T) {
+	s := newSky(t)
+	s.plane(boston, "150", 12)
+	if status := s.look(5 * time.Minute); status.Status != flights.StatusScheduled {
+		t.Errorf("rolling: %+v", status)
+	}
+	// Without a speed there is no telling
+	s.body = strings.Replace(s.body, `"gs":12,`, "", 1)
+	if status := s.look(7 * time.Minute); status.Status != flights.StatusDeparted {
+		t.Errorf("without a speed: %+v", status)
+	}
+}
+
+func TestYesterdaysFlightIsAnother(t *testing.T) {
+	s := newSky(t)
+	s.plane(near(atlanta, 0.5), "9000", 300)
+	if status := s.look(10 * time.Minute); status.Status != flights.StatusUnknown {
+		t.Errorf("nearly there ten minutes after it was to leave: %+v", status)
+	}
+	s.plane(atlanta, `"ground"`, 10)
+	if status := s.look(40 * time.Minute); status.Status != flights.StatusUnknown {
+		t.Errorf("there after 40 minutes: %+v", status)
 	}
 }

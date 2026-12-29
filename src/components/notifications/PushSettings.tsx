@@ -51,7 +51,7 @@ export const PushSettings = () => {
 
   const title = t('push_title', 'Notifications on this device');
   const groupLabels: Record<PushGroup, string> = {
-    flights: t('push_group_flights', 'Your flights: gate, delays, cancellations and baggage claim'),
+    flights: t('push_group_flights', 'Your flights: what this site knows, such as gate, delays, take-off and landing'),
     invitations: t('push_group_invitations', 'Invitations and answers to them'),
     imports: t('push_group_imports', 'Bookings imported from email'),
     announcements: t('push_group_announcements', 'Announcements from the people who run this site'),

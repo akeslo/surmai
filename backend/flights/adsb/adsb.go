@@ -9,6 +9,7 @@ package adsb
 import (
 	"backend/flights"
 	"backend/flights/adsdb"
+	"encoding/json"
 	"math"
 	"net/http"
 	"sync"
@@ -22,6 +23,11 @@ const (
 	// this long after it is booked to land, or expected to.
 	before = time.Hour
 	after  = 3 * time.Hour
+	// overdue is how much longer a flight that was not heard to leave is looked
+	// for: it may be hours late, and a feed may start late. Not up to the next
+	// day's flight, which has the same call sign: see nextDay.
+	overdue = 12 * time.Hour
+	nextDay = 20 * time.Hour
 
 	// atAirport is how near an aircraft on the ground is to its airport, in
 	// kilometers; a big one is 10 km across
@@ -32,6 +38,17 @@ const (
 	// lost is how long an aircraft on its approach is not heard before it is
 	// taken to have landed: near the ground, few receivers hear it
 	lost = 6 * time.Minute
+	// approach is how near its airport and how low that has to be: 40 km away an
+	// aircraft on its way in is still some 6000 feet up. One that is much lower
+	// than that is landing somewhere else.
+	approach     = 40.0
+	approachFeet = 5000
+	feetPerKm    = 85.0
+	// rolling is the most speed of an aircraft on the ground, in knots, for those
+	// that send an altitude there
+	rolling = 50
+	// fastest is more than an airliner covers in an hour, in kilometers
+	fastest = 1200.0
 
 	// cruise is the speed assumed for what is left of a flight that is still
 	// climbing, in knots
@@ -51,8 +68,8 @@ type Provider struct {
 	Tracks  *Tracks
 }
 
-// Tracks remembers what was seen of the flights under way. It is kept in
-// memory: after a restart a flight is picked up where it is then.
+// Tracks remembers what was seen of the flights under way, in memory. Seen and
+// Recall carry it over a restart.
 type Tracks struct {
 	mu     sync.Mutex
 	flying map[string]*track
@@ -73,6 +90,74 @@ type track struct {
 	tookOff  time.Time
 	airborne bool
 	landed   time.Time
+	// silent is when the feed that heard it last answered that it does not hear
+	// it any more. A feed that fails says no such thing.
+	silent time.Time
+}
+
+// kept is a track as it is saved, to go on with it after a restart.
+type kept struct {
+	Last     *flights.Position `json:"last,omitempty"`
+	Feed     string            `json:"feed,omitempty"`
+	Waiting  bool              `json:"waiting,omitempty"`
+	TookOff  time.Time         `json:"tookOff,omitzero"`
+	Airborne bool              `json:"airborne,omitempty"`
+	Landed   time.Time         `json:"landed,omitzero"`
+}
+
+// Forget drops what is in memory, as a restart does. It is for tests.
+func Forget() {
+	shared.mu.Lock()
+	defer shared.mu.Unlock()
+	shared.flying, shared.gate = map[string]*track{}, newGate()
+}
+
+func keyOf(leg flights.Leg) string {
+	return CallSign(leg.FlightNumber) + leg.Departure.Format("20060102")
+}
+
+// Seen returns what was seen of a flight so far, or nil when that is nothing.
+func (provider Provider) Seen(leg flights.Leg) []byte {
+	tracks := provider.tracks()
+	tracks.mu.Lock()
+	path := tracks.flying[keyOf(leg)]
+	tracks.mu.Unlock()
+	if path == nil {
+		return nil
+	}
+	path.mu.Lock()
+	defer path.mu.Unlock()
+	if path.last == nil {
+		return nil
+	}
+	position := path.last.Position
+	saved, err := json.Marshal(kept{Last: &position, Feed: path.last.feed, Waiting: path.waiting,
+		TookOff: path.tookOff, Airborne: path.airborne, Landed: path.landed})
+	if err != nil {
+		return nil
+	}
+	return saved
+}
+
+// Recall goes on with what Seen returned before a restart. What was seen since
+// counts more.
+func (provider Provider) Recall(leg flights.Leg, saved []byte) {
+	before := kept{}
+	if json.Unmarshal(saved, &before) != nil || before.Last == nil {
+		return
+	}
+	path := provider.tracks().of(keyOf(leg), forgetAfter(leg), provider.now())
+	path.mu.Lock()
+	defer path.mu.Unlock()
+	if path.last != nil {
+		return
+	}
+	path.last = &sighting{Position: *before.Last, feed: before.Feed}
+	path.waiting, path.tookOff, path.airborne, path.landed = before.Waiting, before.TookOff, before.Airborne, before.Landed
+}
+
+func forgetAfter(leg flights.Leg) time.Time {
+	return latest(leg.Arrives, leg.Departs).Add(24 * time.Hour)
 }
 
 func (provider Provider) now() time.Time {
@@ -110,15 +195,22 @@ func (provider Provider) RefreshEvery(leg flights.Leg, last *flights.FlightStatu
 		return 5 * time.Minute
 	case last != nil && last.Status == flights.StatusDeparted && last.EstimatedArrival != nil && last.EstimatedArrival.Sub(now) > time.Hour:
 		return 2 * time.Minute
-	case last != nil && last.Position == nil && now.After(leg.Departs.Add(90*time.Minute)):
+	case last != nil && last.Position == nil && now.After(leg.Departs.Add(6*time.Hour)):
 		// Nobody has heard it so far
 		return 10 * time.Minute
+	case last != nil && last.Position == nil && now.After(leg.Departs.Add(90*time.Minute)):
+		return 5 * time.Minute
+	case last != nil && last.Status == flights.StatusDelayed && now.After(leg.Departs.Add(90*time.Minute)):
+		return 2 * time.Minute
 	}
 	return time.Minute
 }
 
 // GetFlightStatus says where a flight is around the time it flies.
-func (provider Provider) GetFlightStatus(leg flights.Leg, _ *flights.FlightInfoProviderConfig) (*flights.FlightStatus, error) {
+func (provider Provider) GetFlightStatus(leg flights.Leg, config *flights.FlightInfoProviderConfig) (*flights.FlightStatus, error) {
+	if provider.Now == nil && config != nil {
+		provider.Now = config.Now
+	}
 	callSign := CallSign(leg.FlightNumber)
 	now := provider.now()
 	if callSign == "" || leg.Departs.IsZero() || now.Before(leg.Departs.Add(-before)) {
@@ -126,17 +218,13 @@ func (provider Provider) GetFlightStatus(leg flights.Leg, _ *flights.FlightInfoP
 	}
 
 	tracks := provider.tracks()
-	path := tracks.of(callSign+leg.Departure.Format("20060102"), latest(leg.Arrives, leg.Departs).Add(24*time.Hour), now)
+	path := tracks.of(keyOf(leg), forgetAfter(leg), now)
 	path.mu.Lock()
 	defer path.mu.Unlock()
 	if !path.landed.IsZero() {
 		return path.status(leg, now), nil
 	}
-	ends := latest(leg.Arrives, leg.Departs)
-	if path.airborne {
-		ends = latest(ends, path.arrives(leg, now))
-	}
-	if now.After(ends.Add(after)) {
+	if now.After(path.ends(leg, now)) {
 		return nil, flights.ErrNothingKnown
 	}
 
@@ -153,11 +241,30 @@ func (provider Provider) GetFlightStatus(leg flights.Leg, _ *flights.FlightInfoP
 			path.saw(*found, leg)
 			return path.status(leg, now), nil
 		}
+		if path.last != nil && path.last.feed == from.name {
+			path.silent = now
+		}
 	}
 	if path.last == nil && failure != nil {
 		return nil, failure
 	}
 	return path.status(leg, now), nil
+}
+
+// ends is until when a flight is looked up. It moves with the delay.
+func (path *track) ends(leg flights.Leg, now time.Time) time.Time {
+	ends := latest(leg.Arrives, leg.Departs).Add(after)
+	if path.airborne {
+		return latest(ends, path.arrives(leg, now).Add(after))
+	}
+	late := latest(leg.Arrives, leg.Departs).Add(overdue)
+	if path.last != nil {
+		late = latest(late, path.last.SeenAt.Add(after))
+	}
+	if limit := leg.Departs.Add(nextDay); late.After(limit) {
+		late = limit
+	}
+	return latest(ends, late)
 }
 
 func (tracks *Tracks) of(key string, until, now time.Time) *track {
@@ -180,6 +287,7 @@ func (path *track) pick(seen []sighting, leg flights.Leg, now time.Time) *sighti
 	var found *sighting
 	for i := range seen {
 		each := &seen[i]
+		each.settle(leg)
 		if now.Sub(each.SeenAt) > 15*time.Minute || !path.belongs(each, leg) {
 			continue
 		}
@@ -190,11 +298,27 @@ func (path *track) pick(seen []sighting, leg flights.Leg, now time.Time) *sighti
 	return found
 }
 
+// settle finds the aircraft that are on the ground without saying so.
+func (seen *sighting) settle(leg flights.Leg) {
+	if seen.OnGround || !seen.slow {
+		return
+	}
+	for _, airport := range []*flights.Point{leg.OriginAt, leg.DestinationAt} {
+		if away := distance(airport, &seen.Point); known(away) && away <= atAirport {
+			seen.OnGround = true
+		}
+	}
+}
+
 func (path *track) belongs(seen *sighting, leg flights.Leg) bool {
 	fromOrigin, toDestination := distance(leg.OriginAt, &seen.Point), distance(leg.DestinationAt, &seen.Point)
 	if seen.OnGround {
 		// Before it has left, an aircraft waiting where it lands is another leg
-		early := !path.airborne && seen.SeenAt.Before(leg.Departs.Add(20*time.Minute))
+		least := 20 * time.Minute
+		if route := distance(leg.OriginAt, leg.DestinationAt); known(route) {
+			least = max(least, hours(route/fastest))
+		}
+		early := !path.airborne && seen.SeenAt.Before(leg.Departs.Add(least))
 		return known(fromOrigin) && fromOrigin <= atAirport || known(toDestination) && toDestination <= atAirport && !early
 	}
 	if !path.airborne && seen.SeenAt.Before(leg.Departs.Add(-20*time.Minute)) {
@@ -203,6 +327,10 @@ func (path *track) belongs(seen *sighting, leg flights.Leg) bool {
 	route := distance(leg.OriginAt, leg.DestinationAt)
 	if !known(route) || !known(fromOrigin) || !known(toDestination) {
 		return true
+	}
+	// Farther than it can have come since it was to leave: yesterday's, late
+	if !path.airborne && fromOrigin > 100+fastest*seen.SeenAt.Sub(leg.Departs.Add(-20*time.Minute)).Hours() {
+		return false
 	}
 	return fromOrigin+toDestination <= 1.3*route+300
 }
@@ -224,7 +352,18 @@ func (path *track) saw(seen sighting, leg flights.Leg) {
 		// It came back
 		path.airborne, path.tookOff = false, time.Time{}
 	}
-	path.last = &seen
+	path.last, path.silent = &seen, time.Time{}
+}
+
+// droppedOut reports whether an aircraft was last heard on its approach, and
+// a feed that works has not heard it for a while. It is on the ground then.
+// Silence anywhere else says nothing.
+func (path *track) droppedOut(leg flights.Leg) bool {
+	left := distance(leg.DestinationAt, &path.last.Point)
+	feet := float64(path.last.AltitudeFeet)
+	return path.airborne && !path.last.OnGround && known(left) && left <= approach &&
+		feet < approachFeet && feet >= feetPerKm*(left-15) &&
+		path.silent.Sub(path.last.SeenAt) >= lost
 }
 
 // arrives estimates when the flight is at its gate.
@@ -241,7 +380,7 @@ func (path *track) arrives(leg flights.Leg, now time.Time) time.Time {
 	}
 	// The way in is longer than a straight line, and slower
 	detour := time.Duration(min(left/300, 1) * float64(8*time.Minute))
-	at := path.last.SeenAt.Add(time.Duration(left / (speed * knotsToKmh) * float64(time.Hour))).Add(detour + taxi/2)
+	at := path.last.SeenAt.Add(hours(left / (speed * knotsToKmh))).Add(detour + taxi/2)
 	return at.Truncate(time.Minute)
 }
 
@@ -276,9 +415,8 @@ func (path *track) status(leg flights.Leg, now time.Time) *flights.FlightStatus 
 	}
 	// On its approach it drops out of hearing before it is on the ground
 	left := distance(leg.DestinationAt, &path.last.Point)
-	if path.landed.IsZero() && path.airborne && known(left) && left <= 40 && path.last.AltitudeFeet < 5000 &&
-		now.Sub(path.last.SeenAt) >= lost {
-		path.landed = path.last.SeenAt.Add(time.Duration(left / (150 * knotsToKmh) * float64(time.Hour)))
+	if path.landed.IsZero() && path.droppedOut(leg) {
+		path.landed = path.last.SeenAt.Add(hours(left / (150 * knotsToKmh)))
 	}
 
 	switch {
@@ -305,6 +443,8 @@ func (path *track) status(leg flights.Leg, now time.Time) *flights.FlightStatus 
 	}
 	return status
 }
+
+func hours(number float64) time.Duration { return time.Duration(number * float64(time.Hour)) }
 
 func utc(at time.Time) *time.Time {
 	at = at.UTC()

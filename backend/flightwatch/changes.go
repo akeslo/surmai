@@ -160,12 +160,18 @@ func same(a, b string) bool {
 	return strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b))
 }
 
-// noticeOf words a change, with everything else to know about the flight.
-func noticeOf(kind string, booking Booking, status *flights.FlightStatus) notices.Notice {
+// name is what a notice calls a flight.
+func (booking Booking) name() string {
 	name := booking.Leg.FlightNumber
 	if booking.Leg.Origin != "" && booking.Leg.Destination != "" {
 		name += " " + booking.Leg.Origin + " → " + booking.Leg.Destination
 	}
+	return name
+}
+
+// noticeOf words a change, with everything else to know about the flight.
+func noticeOf(kind string, booking Booking, status *flights.FlightStatus) notices.Notice {
+	name := booking.name()
 	data := map[string]any{"flight": name}
 	parts, text := []string{}, []string{}
 	add := func(part, english string) {

@@ -87,6 +87,9 @@ const examples = [
   notice('flight_reinstated', { ...flight, parts: ['leaves'] }),
   notice('flight_baggage', { flight: flight.flight, claim: '6', terminal: '5', parts: ['terminal'] }),
   notice('flight_baggage', { flight: flight.flight, claim: '6', parts: [] }, { text: '' }),
+  notice('flight_took_off', { flight: flight.flight, time: flight.time, parts: ['arrives_about'] }),
+  notice('flight_landed', { flight: flight.flight, time: flight.time, parts: ['at_about'] }),
+  notice('flight_landed', { flight: flight.flight, parts: [] }, { text: '' }),
   notice('flight_cancelled', { flight: flight.flight }),
   notice('flight_diverted', { flight: flight.flight }),
 ];
