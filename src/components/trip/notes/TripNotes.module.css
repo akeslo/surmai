@@ -1,6 +1,6 @@
 /* Inside a section, whose own content has no padding */
 .body {
-  padding: 10px 14px;
+  padding: 10px 16px;
 }
 
 /* Basic editor styles */

@@ -176,6 +176,16 @@ export const dayIn = (now: Dayjs, zone?: string) => {
   }
 };
 
+/** What a clock in a zone shows, as bookings save their times. */
+export const clockIn = (now: Dayjs, zone?: string) => {
+  const KEEP = 'YYYY-MM-DDTHH:mm';
+  try {
+    return (zone ? now.tz(zone) : now.local()).format(KEEP);
+  } catch {
+    return now.format(KEEP);
+  }
+};
+
 export type TripNow = {
   phase: 'before' | 'during' | 'after';
   /** The calendar day where the travelers are, YYYY-MM-DD */

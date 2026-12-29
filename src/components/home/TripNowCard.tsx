@@ -1,7 +1,7 @@
 import { Anchor, Card, Group, Progress, Text, UnstyledButton } from '@mantine/core';
 import { IconBed, IconNote } from '@tabler/icons-react';
 import dayjs from 'dayjs';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
@@ -26,6 +26,16 @@ export const TripNowCard = ({ entries, agenda }: { entries: TripEntries; agenda:
   const today = dayjs().startOf('day');
   const days = tripDays(trip);
   const [selected, setSelected] = useState(() => today.format('YYYY-MM-DD'));
+  const strip = useRef<HTMLDivElement>(null);
+
+  // On a long trip today starts out of sight; bring it in without moving the page
+  useLayoutEffect(() => {
+    const chosen = strip.current?.querySelector<HTMLElement>('[data-selected]');
+    if (strip.current && chosen) {
+      strip.current.scrollLeft = chosen.offsetLeft - strip.current.offsetLeft - chosen.offsetWidth;
+    }
+  }, []);
+
   const selectedDay = days.find((day) => day.format('YYYY-MM-DD') === selected) || today;
   const phase = tripPhase(trip);
   const events = eventsOnDay(agenda, trip.id, selectedDay);
@@ -36,8 +46,8 @@ export const TripNowCard = ({ entries, agenda }: { entries: TripEntries; agenda:
   return (
     <Card withBorder component="section" aria-label={t('happening_now', 'Happening now')}>
       <Group justify="space-between" wrap="nowrap" mb={6}>
-        <Text className={classes.cardTitle} truncate>
-          {t('happening_now', 'Happening now')} · {trip.name}
+        <Text component="h2" className={classes.cardTitle} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+          {trip.name}
         </Text>
         <Anchor
           component={Link}
@@ -60,7 +70,7 @@ export const TripNowCard = ({ entries, agenda }: { entries: TripEntries; agenda:
         />
       )}
 
-      <div className={`${classes.days} surmai-numbers`} role="group" aria-label={t('trip_days', 'Trip days')}>
+      <div ref={strip} className={`${classes.days} surmai-numbers`} role="group" aria-label={t('trip_days', 'Trip days')}>
         {days.map((day) => {
           const key = day.format('YYYY-MM-DD');
           const isToday = day.isSame(today, 'day');

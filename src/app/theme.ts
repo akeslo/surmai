@@ -1,16 +1,20 @@
 import {
   Accordion,
+  ActionIcon,
   Alert,
   Avatar,
   Badge,
   Button,
   Card,
   Checkbox,
+  CloseButton,
   createTheme,
   Menu,
   Modal,
+  Notification,
   Paper,
   Radio,
+  SegmentedControl,
   Table,
   Tabs,
   Input,
@@ -23,8 +27,10 @@ import {
 import classes from '@src/app/theme.module.css';
 import { contrast, darken, readableShade } from '@src/lib/contrast.ts';
 import i18n from '@src/lib/i18n.ts';
+import { seedFromColor, themeScales, tripPalettes } from '@src/lib/tripColors.ts';
 
-import type { CSSVariablesResolver } from '@mantine/core';
+import type { CSSVariablesResolver, MantineColorsTuple } from '@mantine/core';
+import type { TripPalette, TripSeed } from '@src/lib/tripColors.ts';
 
 export const availableColors: { [key: string]: string[] } = {
   shrimp: [
@@ -89,21 +95,6 @@ export const availableColors: { [key: string]: string[] } = {
     '#6d4b40',
   ],
 };
-// A deep navy-charcoal rather than Mantine's neutral grey, so dark mode has a
-// colour of its own. Index 7 is the surface of cards, 8 the page behind them.
-const dark = [
-  '#e7e9ee',
-  '#c1c6d1',
-  '#9098aa',
-  '#6b7385',
-  '#474d5b',
-  '#373c49',
-  '#272b36',
-  '#1a1d25',
-  '#12141a',
-  '#0c0e12',
-];
-
 // Fonts already on the device: nothing is downloaded, and nothing is fetched from a third party
 const systemFonts =
   "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
@@ -126,71 +117,103 @@ export const paletteRoles = (palette: readonly string[]) => {
   };
 };
 
+/** The colour that follows the trip; any other choice stays as it is outside of trips. */
+export const DEFAULT_COLOR = 'blueGray';
+
+/** The warm page that the default colour stands on */
+const WARM = { h: 62, c: 0.1 };
+
+/** The hues of a colour chosen in the profile. */
+export const seedOfChoice = (choice: string = DEFAULT_COLOR): TripSeed => {
+  const palette = availableColors[choice] || availableColors[DEFAULT_COLOR];
+  const seed = seedFromColor(paletteRoles(palette).surface);
+  return !availableColors[choice] || choice === DEFAULT_COLOR ? { ...seed, page: WARM } : seed;
+};
+
+/** The colours of one appearance, by the names the style sheets use. */
+const tripVariables = (colors: TripPalette) => ({
+  '--trip-page': colors.page,
+  '--trip-raise': colors.raise,
+  '--trip-ink': colors.ink,
+  '--trip-muted': colors.muted,
+  '--trip-line': colors.line,
+  '--trip-block': colors.block,
+  '--trip-block-text': colors.blockText,
+  '--trip-block-line': colors.blockLine,
+  '--trip-link': colors.link,
+  '--trip-selected': colors.selected,
+  '--trip-on-selected': colors.onSelected,
+  '--trip-waiting': colors.waiting,
+  '--trip-waiting-back': colors.waitingBack,
+  '--trip-missing': colors.missing,
+  '--trip-missing-back': colors.missingBack,
+});
+
+/** What Mantine's components are drawn with, from the same colours. */
+const mantineVariables = (colors: TripPalette) => ({
+  ...tripVariables(colors),
+  '--mantine-color-body': colors.raise,
+  '--mantine-color-text': colors.ink,
+  '--mantine-color-bright': colors.ink,
+  '--mantine-color-dimmed': colors.muted,
+  '--mantine-color-placeholder': colors.muted,
+  '--mantine-color-anchor': colors.link,
+  '--mantine-color-default-border': colors.line,
+  '--mantine-color-error': colors.missing,
+  '--mantine-color-brand-light-color': colors.link,
+});
+
 /**
- * Mantine's own variables, with text dark enough to read: AA asks for 4.5:1,
- * and its dimmed grey is 3.3:1 on white, its placeholders 2:1.
+ * One set of colours for the whole app: those of the trip on screen, else of
+ * the current or next trip, else of the colour chosen in the profile. Everything
+ * is checked against what it stands on in src/lib/tripColors.ts.
  */
 export const surmaiCssVariables: CSSVariablesResolver = (theme) => {
   const resolved = v8CssVariablesResolver(theme);
-  const { strong, surface, deep } = paletteRoles(theme.colors[theme.primaryColor]);
+  const { light, dark } = tripPalettes(theme.other.seed as TripSeed);
   return {
     ...resolved,
-    variables: {
-      ...resolved.variables,
-      '--surmai-primary-strong': strong,
-      '--surmai-primary-surface': surface,
-      '--surmai-primary-deep': deep,
-    },
     light: {
       ...resolved.light,
-      '--mantine-color-dimmed': '#5b6372',
-      '--mantine-color-placeholder': '#697181',
-      '--mantine-color-error': 'var(--mantine-color-red-9)',
+      ...mantineVariables(light),
       '--mantine-color-red-text': 'var(--mantine-color-red-9)',
-      '--mantine-color-anchor': strong,
-      [`--mantine-color-${theme.primaryColor}-light-color`]: strong,
     },
-    dark: {
-      ...resolved.dark,
-      '--mantine-color-dimmed': '#a3abbb',
-      '--mantine-color-placeholder': '#9098aa',
-      '--mantine-color-error': 'var(--mantine-color-red-5)',
-    },
+    dark: { ...resolved.dark, ...mantineVariables(dark) },
   };
 };
 
-export const buildTheme = (requestedColor: string = 'blueGray') => {
-  const primaryColor = availableColors[requestedColor] ? requestedColor : 'blueGray';
-  const { filled } = paletteRoles(availableColors[primaryColor]);
+const tuple = (shades: string[]) => shades as unknown as MantineColorsTuple;
+
+export const buildTheme = (seed: TripSeed = seedOfChoice()) => {
+  const { brand, gray, dark } = themeScales(seed);
   return createTheme({
     fontFamily: systemFonts,
-    black: '#1d2330',
+    black: tripPalettes(seed).light.ink,
+    other: { seed },
     fontFamilyMonospace: "ui-monospace, 'SF Mono', Menlo, Consolas, monospace",
     headings: {
       fontFamily: systemFonts,
       fontWeight: '700',
       sizes: {
         h1: { fontSize: '1.75rem', lineHeight: '1.2' },
-        h2: { fontSize: '1.375rem', lineHeight: '1.25' },
-        h3: { fontSize: '1.125rem', lineHeight: '1.3' },
-        h4: { fontSize: '1rem', lineHeight: '1.35' },
+        h2: { fontSize: '1.5rem', lineHeight: '1.2' },
+        h3: { fontSize: '1.1875rem', lineHeight: '1.3' },
+        h4: { fontSize: '1.0625rem', lineHeight: '1.35' },
       },
     },
-    // @ts-expect-error type not exposed
-    colors: { ...availableColors, dark },
-    primaryColor,
-    // Keeps white text on filled buttons above 4.5:1; palettes too light for
-    // white text get dark text instead
-    primaryShade: { light: filled, dark: filled },
+    colors: { ...availableColors, brand: tuple(brand), gray: tuple(gray), dark: tuple(dark) },
+    primaryColor: 'brand',
+    // White text on both is above 4.5:1
+    primaryShade: { light: 8, dark: 7 },
     autoContrast: true,
     respectReducedMotion: true,
     defaultRadius: 'md',
-    radius: { xs: '4px', sm: '6px', md: '10px', lg: '14px', xl: '20px' },
-    // A step tighter than Mantine's defaults, so pages hold more without crowding
-    spacing: { xs: '8px', sm: '10px', md: '14px', lg: '18px', xl: '24px' },
-    // 12, 13, 14, 16 and 18px at the standard text size. In rem, so they follow
+    // Fields and buttons 12, sheets 20
+    radius: { xs: '4px', sm: '8px', md: '12px', lg: '20px', xl: '24px' },
+    spacing: { xs: '8px', sm: '12px', md: '16px', lg: '20px', xl: '28px' },
+    // 13, 14, 15, 17 and 20px at the standard text size. In rem, so they follow
     // the text size set in index.css and the browser's own setting
-    fontSizes: { xs: '0.75rem', sm: '0.8125rem', md: '0.875rem', lg: '1rem', xl: '1.125rem' },
+    fontSizes: { xs: '0.8125rem', sm: '0.875rem', md: '0.9375rem', lg: '1.0625rem', xl: '1.25rem' },
     lineHeights: { xs: '1.4', sm: '1.45', md: '1.5', lg: '1.55', xl: '1.6' },
     shadows: {
       xs: '0 1px 2px rgba(20, 25, 40, 0.06)',
@@ -201,9 +224,11 @@ export const buildTheme = (requestedColor: string = 'blueGray') => {
     },
     cursorType: 'pointer',
     components: {
-      Card: Card.extend({ defaultProps: { radius: 'md', padding: 'md' }, classNames: { root: classes.card } }),
-      Paper: Paper.extend({ defaultProps: { radius: 'md' }, classNames: { root: classes.paper } }),
+      Card: Card.extend({ defaultProps: { radius: 'lg', padding: 'md' }, classNames: { root: classes.card } }),
+      Paper: Paper.extend({ defaultProps: { radius: 'lg' }, classNames: { root: classes.paper } }),
       Button: Button.extend({ defaultProps: { radius: 'md' }, classNames: { root: classes.button } }),
+      ActionIcon: ActionIcon.extend({ defaultProps: { radius: 'md' }, classNames: { root: classes.iconButton } }),
+      CloseButton: CloseButton.extend({ defaultProps: { radius: 'md' }, classNames: { root: classes.iconButton } }),
       Avatar: Avatar.extend({ classNames: { placeholder: classes.avatar } }),
       Badge: Badge.extend({ defaultProps: { radius: 'xl' }, classNames: { root: classes.badge } }),
       Tabs: Tabs.extend({ classNames: { list: classes.tabsList, tab: classes.tab } }),
@@ -215,18 +240,23 @@ export const buildTheme = (requestedColor: string = 'blueGray') => {
           overlayProps: { backgroundOpacity: 0.45, blur: 2 },
           closeButtonProps: { 'aria-label': i18n.t('close', 'Close') },
         },
-        classNames: { title: classes.modalTitle },
+        classNames: { title: classes.modalTitle, header: classes.modalHeader },
       }),
       Alert: Alert.extend({
-        defaultProps: { radius: 'md' },
+        defaultProps: { radius: 'lg' },
         classNames: { root: classes.alert, title: classes.alertTitle },
       }),
       Menu: Menu.extend({ defaultProps: { radius: 'md', shadow: 'md' } }),
+      Notification: Notification.extend({ defaultProps: { radius: 'md' }, classNames: { root: classes.notification } }),
       Tooltip: Tooltip.extend({ defaultProps: { radius: 'sm' } }),
       Table: Table.extend({ classNames: { th: classes.th } }),
       Input: Input.extend({ classNames: { wrapper: classes.inputWrapper, input: classes.input } }),
-      Checkbox: Checkbox.extend({ classNames: { input: classes.check } }),
-      Radio: Radio.extend({ classNames: { radio: classes.check } }),
+      Checkbox: Checkbox.extend({ defaultProps: { radius: 6 }, classNames: { input: classes.check, label: classes.checkLabel } }),
+      SegmentedControl: SegmentedControl.extend({
+        defaultProps: { radius: 'md' },
+        classNames: { root: classes.segments, label: classes.segmentLabel },
+      }),
+      Radio: Radio.extend({ classNames: { radio: classes.check, label: classes.checkLabel } }),
       InputClearButton: { defaultProps: { 'aria-label': i18n.t('clear', 'Clear') } },
       InputWrapper: InputWrapper.extend({
         classNames: { label: classes.inputLabel, description: classes.inputDescription },

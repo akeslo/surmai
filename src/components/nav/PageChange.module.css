@@ -4,7 +4,7 @@
   inset-block-start: 8px;
   inset-inline-start: 8px;
   z-index: 1000;
-  padding: 8px 14px;
+  padding: 8px 16px;
   border-radius: var(--mantine-radius-md);
   background: var(--surmai-surface);
   color: var(--mantine-color-text);

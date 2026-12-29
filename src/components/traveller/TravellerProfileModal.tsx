@@ -45,7 +45,7 @@ export const TravellerProfileModal = ({ profile, opened, onClose, onEdit }: Prop
     >
       <Stack gap="md">
         <Group>
-          <Avatar color="blue" radius="xl" size="lg">
+          <Avatar color="brand" radius="xl" size="lg">
             {getInitials(profile.legalName)}
           </Avatar>
           <Stack gap={0}>

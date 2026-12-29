@@ -38,7 +38,7 @@ export const SettingCard = ({
 }) => {
   const titleId = useId();
   return (
-    <Card withBorder padding="md" radius="md" className={classes.card}>
+    <Card withBorder padding="md">
       <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xl">
         <div className={classes.head}>
           <Text component="h3" id={titleId} className={classes.title}>
@@ -50,13 +50,11 @@ export const SettingCard = ({
             </Text>
           )}
         </div>
-        {control}
+        {control && <div className={classes.control}>{control}</div>}
         {toggle && (
           <Switch
             key={toggleKey}
             aria-labelledby={toggle['aria-label'] ? undefined : titleId}
-            onLabel="ON"
-            offLabel="OFF"
             size="md"
             className={classes.switch}
             {...toggle}

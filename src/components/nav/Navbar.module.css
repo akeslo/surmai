@@ -1,78 +1,105 @@
+/* A sheet beside the page. Names beside the icons where there is room, and in the menu of a phone. */
 .navbar {
-  height: 100%;
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-xs);
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  background: var(--surmai-rail);
-  color: var(--mantine-color-white);
+  margin: 12px 0 12px 12px;
+  padding: 14px 8px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  border-radius: var(--surmai-sheet);
+  background: var(--surmai-surface);
+  color: var(--mantine-color-text);
 
-  [data-mantine-color-scheme='dark'] & {
-    border-inline-end: 1px solid var(--surmai-border);
+  @media (max-width: $mantine-breakpoint-sm) {
+    margin: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px));
   }
 }
 
 .logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-bottom: 14px;
+  border-radius: var(--mantine-radius-md);
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.mark {
   display: grid;
   place-items: center;
+  flex: none;
   width: 40px;
   height: 40px;
-  margin: 0 auto var(--mantine-spacing-lg);
-  border-radius: var(--mantine-radius-md);
-  background: rgba(255, 255, 255, 0.12);
-
-  @media (max-width: $mantine-breakpoint-sm) {
-    margin: 0 0 var(--mantine-spacing-md) var(--mantine-spacing-xs);
-  }
+  border-radius: 12px;
+  background: var(--trip-block);
+  color: var(--mantine-color-white);
 }
 
 .navbarMain {
   flex: 1;
 }
 
+.name {
+  display: none;
+}
+
 .link {
-  height: 42px;
+  min-height: 44px;
+  padding: 0 14px;
   border-radius: var(--mantine-radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--mantine-color-white);
+  gap: 12px;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
   transition: background-color 120ms ease, color 120ms ease;
 
-  @media (max-width: $mantine-breakpoint-sm) {
-    padding-left: rem(12px);
-    justify-content: flex-start;
+  svg {
+    flex: none;
   }
 
   &:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-    color: var(--mantine-color-white);
+    background-color: var(--surmai-hover);
+    color: var(--mantine-color-text);
   }
 
   &[data-active] {
-    &,
-    &:hover {
-      box-shadow: var(--mantine-shadow-sm);
-      background-color: var(--mantine-color-white);
-      color: var(--surmai-primary-strong);
-    }
+    background-color: var(--surmai-tint);
+    color: var(--surmai-tint-text);
+  }
+}
 
-    [data-mantine-color-scheme='dark'] & {
-      &,
-      &:hover {
-        background-color: var(--mantine-primary-color-filled);
-        color: var(--mantine-color-white);
-      }
-    }
+@media (max-width: $mantine-breakpoint-sm), (min-width: 75em) {
+  .name {
+    display: inline;
+  }
+
+  .link,
+  .logo {
+    justify-content: flex-start;
+  }
+
+  .logo {
+    padding: 0 8px;
   }
 }
 
 .close {
-  height: rem(32px);
-  width: rem(32px);
+  height: 44px;
+  width: 44px;
   position: absolute;
-  right: var(--mantine-spacing-xs);
-  top: var(--mantine-spacing-sm);
+  z-index: 1;
+  right: 20px;
+  top: calc(26px + env(safe-area-inset-top, 0px));
   justify-content: center;
   padding: 0;
 }

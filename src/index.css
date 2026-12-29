@@ -1,44 +1,26 @@
-/* Colours the theme and the layout share. Light and dark each get their own
-   page, surface and border colour instead of Mantine's neutral defaults. */
+/* The shared names of the colours. They all come from one set, the --trip-*
+   variables that src/app/theme.ts writes for light and dark, so every page,
+   dialog and menu changes together. */
 :root {
-  --surmai-app-bg: #f3f4f7;
-  --surmai-surface: #ffffff;
-  --surmai-surface-2: #f7f8fa;
-  --surmai-border: #e3e6ec;
-  /* Around fields and checkboxes: 3:1 on cards and on the page, so an empty one is easy to find */
-  --surmai-field-border: #858c9a;
-  --surmai-hover: color-mix(in srgb, var(--mantine-primary-color-6) 6%, transparent);
-  --surmai-tint: color-mix(in srgb, var(--mantine-primary-color-6) 11%, #ffffff);
-  --surmai-tint-text: var(--surmai-primary-strong);
-  --surmai-focus: var(--surmai-primary-strong);
-  /* Warm, and dark enough for text on white and on its soft tint */
-  --surmai-accent: #9c5428;
-  --surmai-accent-soft: #fbeee6;
-  /* White text sits on both, so they start at a shade dark enough for it in every theme colour */
-  --surmai-hero: linear-gradient(135deg, var(--surmai-primary-surface) 0%, var(--surmai-primary-deep) 100%);
-  --surmai-rail: linear-gradient(180deg, var(--surmai-primary-surface), var(--surmai-primary-deep));
-  --surmai-header-bg: rgba(255, 255, 255, 0.85);
-}
-
-:root[data-mantine-color-scheme='dark'] {
-  --surmai-app-bg: var(--mantine-color-dark-8);
-  --surmai-surface: var(--mantine-color-dark-7);
-  --surmai-surface-2: var(--mantine-color-dark-6);
-  --surmai-border: #2b303c;
-  --surmai-field-border: #70788b;
-  --surmai-hover: rgba(255, 255, 255, 0.04);
-  --surmai-tint: color-mix(in srgb, var(--mantine-primary-color-4) 16%, var(--mantine-color-dark-7));
-  --surmai-tint-text: var(--mantine-primary-color-2);
-  --surmai-focus: var(--mantine-primary-color-4);
-  --surmai-accent: #e29a6c;
-  --surmai-accent-soft: #3a2a20;
-  --surmai-hero: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--surmai-primary-surface) 70%, #12141a) 0%,
-    color-mix(in srgb, var(--surmai-primary-deep) 45%, #12141a) 100%
-  );
-  --surmai-rail: linear-gradient(180deg, var(--mantine-color-dark-7), var(--mantine-color-dark-8));
-  --surmai-header-bg: color-mix(in srgb, var(--mantine-color-dark-7) 85%, transparent);
+  --surmai-app-bg: var(--trip-page);
+  --surmai-surface: var(--trip-raise);
+  --surmai-surface-2: color-mix(in srgb, var(--trip-page) 45%, var(--trip-raise));
+  --surmai-border: var(--trip-line);
+  /* Around fields and checkboxes: 3:1 on sheets and on the page, so an empty one is easy to find */
+  --surmai-field-border: color-mix(in srgb, var(--trip-muted) 82%, var(--trip-raise));
+  --surmai-hover: color-mix(in srgb, var(--trip-link) 7%, transparent);
+  --surmai-tint: color-mix(in srgb, var(--trip-link) 13%, var(--trip-raise));
+  --surmai-tint-text: var(--trip-link);
+  --surmai-focus: var(--trip-link);
+  --surmai-primary-strong: var(--trip-link);
+  /* What needs attention */
+  --surmai-accent: var(--trip-missing);
+  --surmai-accent-soft: var(--trip-missing-back);
+  --surmai-hero: var(--trip-block);
+  --surmai-header-bg: color-mix(in srgb, var(--trip-page) 88%, transparent);
+  /* The corners of a sheet, and the room between sheets */
+  --surmai-sheet: 20px;
+  --surmai-gap: 12px;
 }
 
 /* Every text size is in rem, so this one size moves them all. The base is the
@@ -69,6 +51,7 @@
 }
 
 body {
+  background: var(--surmai-app-bg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: 'cv11', 'ss01';

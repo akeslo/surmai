@@ -81,7 +81,7 @@ export const TripEntryLayers = ({
       <Marker key={marker.key} position={marker.position} icon={markerIconFor(marker)} title={marker.name}>
         <Popup>
           <Stack gap={4} miw={200}>
-            <Text size="xs" c="dimmed" tt="uppercase" fw={700} lts="0.06em" component="div">
+            <Text size="xs" c="dimmed" fw={700} component="div">
               {kindLabel(t, marker)}
             </Text>
             <Text fw={600} size="sm" component="div">

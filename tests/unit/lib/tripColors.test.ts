@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { contrast } from '@src/lib/contrast';
-import { oklch, seedFromColor, seedFromPixels, tripPalettes } from '@src/lib/tripColors';
+import { oklch, seedFromColor, seedFromPixels, themeScales, tripPalettes } from '@src/lib/tripColors';
 
 import type { TripPalette } from '@src/lib/tripColors';
 
@@ -88,5 +88,35 @@ describe('reading a photo', () => {
     expect(seedFromPixels(photo([100, [120, 120, 121]]))).toBeUndefined();
     expect(seedFromPixels([])).toBeUndefined();
     expect(seedFromPixels([20, 90, 95, 0])).toBeUndefined();
+  });
+});
+
+describe('a pale photo', () => {
+  const pixels = (...groups: [number, [number, number, number]][]) =>
+    Uint8ClampedArray.from(groups.flatMap(([count, rgb]) => Array.from({ length: count }, () => [...rgb, 255]).flat()));
+
+  it('gives its own hue rather than none', () => {
+    // A light blue sky over white, without a dark spot in it
+    const seed = seedFromPixels(pixels([400, [190, 216, 240]], [600, [246, 246, 244]]));
+    expect(seed).toBeDefined();
+    expect(seed!.block.h).toBeGreaterThan(220);
+    expect(seed!.block.h).toBeLessThan(275);
+    expectReadable(tripPalettes(seed!).light);
+    expectReadable(tripPalettes(seed!).dark);
+  });
+
+  it('gives none when it has no colour at all', () => {
+    expect(seedFromPixels(pixels([1000, [240, 240, 240]]))).toBeUndefined();
+  });
+});
+
+describe('the shades of the theme', () => {
+  it('carry white text on filled buttons, whatever the hue', () => {
+    for (let h = 0; h < 360; h += 15) {
+      const { brand, gray, dark } = themeScales({ block: { h, c: 0.12 }, page: { h, c: 0.06 } });
+      [brand, gray, dark].forEach((scale) => expect(scale).toHaveLength(10));
+      expect(contrast(brand[8], '#ffffff')).toBeGreaterThanOrEqual(AA);
+      expect(contrast(brand[7], '#ffffff')).toBeGreaterThanOrEqual(AA);
+    }
   });
 });

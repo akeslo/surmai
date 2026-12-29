@@ -1,6 +1,7 @@
 import { Loader, Menu, UnstyledButton } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import {
+  IconAlertTriangle,
   IconBed,
   IconBedFlat,
   IconHome,
@@ -23,10 +24,10 @@ import { NotSyncedBadge } from '@src/components/offline/NotSyncedBadge.tsx';
 import { ActivityExplorerModal } from '@src/components/trip/activities/ActivityExplorerModal.tsx';
 import classes from '@src/components/trip/areas/BookingsView.module.css';
 import { Section } from '@src/components/trip/areas/DaysView.tsx';
-import { entryCode, entryIcon, isWaiting, nightsText, useEntryText } from '@src/components/trip/areas/entryText.ts';
+import { entryCode, entryIcon, isWaiting, journeyEnds, nightsText, useEntryText } from '@src/components/trip/areas/entryText.ts';
 import { WaitingLabel } from '@src/components/trip/areas/MomentRow.tsx';
 import rows from '@src/components/trip/areas/Rows.module.css';
-import { NeedRow } from '@src/components/trip/areas/StillMissing.tsx';
+import { NeedRow, StillMissing } from '@src/components/trip/areas/StillMissing.tsx';
 import { useTripScreen } from '@src/components/trip/areas/tripScreen.ts';
 import { transportationAddTypes } from '@src/components/trip/transportation/addTypes.ts';
 import { useAddFromLink } from '@src/lib/hooks/useAddFromLink.ts';
@@ -35,17 +36,27 @@ import { formatTime } from '@src/lib/time.ts';
 import { isUntimed } from '@src/lib/untimed.ts';
 
 import type { DayEntry } from '@src/lib/dayOrder.ts';
+import type { CSSProperties } from 'react';
 
-/** One booking, with the days it spans. */
-const BookingRow = ({ item }: { item: DayEntry }) => {
+/** Its kind as an icon; a place to sleep has the colour of its nights in the strip. */
+const Tile = ({ item }: { item: DayEntry }) => {
+  const { stayColor } = useTripScreen();
+  const Icon = item.kind === 'lodging' ? IconBed : entryIcon(item);
+  return (
+    <span
+      className={rows.tile}
+      style={item.kind === 'lodging' ? ({ '--tile': stayColor(item.entry) } as CSSProperties) : undefined}
+      aria-hidden
+    >
+      <Icon size={22} stroke={1.75} />
+    </span>
+  );
+};
+
+/** The days a booking spans, in one line. */
+const useWhen = ({ kind, entry }: DayEntry) => {
   const { t } = useTranslation();
   const { user } = useCurrentUser();
-  const { openEntry, openId, stayColor, trip, wide } = useTripScreen();
-  const { ofEntry } = useEntryText();
-  const { kind, entry } = item;
-  const Icon = entryIcon(item);
-  const code = entryCode(item);
-
   const [start, end] =
     kind === 'transportation' ? [entry.departureTime, entry.arrivalTime] : [entry.startDate, entry.endDate];
   const from = isUntimed(entry, 'start') ? undefined : formatTime(start, user);
@@ -56,37 +67,127 @@ const BookingRow = ({ item }: { item: DayEntry }) => {
   const whole = (text?: string | false) => text && text.replace(/ /g, '\u00a0');
   const first = [whole(day(start)), whole(from)].filter(Boolean).join(', ');
   const last = [whole(!sameDay && !!end && day(end)), whole(to)].filter(Boolean).join(', ');
-  const when = last && last !== whole(from) ? t('trip_from_to', '{{from}} to {{to}}', { from: first, to: last }) : first;
+  return last && last !== whole(from) ? t('trip_from_to', '{{from}} to {{to}}', { from: first, to: last }) : first;
+};
 
-  const { title, subtitle } = ofEntry(item);
-
+/** One booking on a phone, with the days it spans. */
+const BookingRow = ({ item }: { item: DayEntry }) => {
+  const { t } = useTranslation();
+  const { openEntry, trip } = useTripScreen();
+  const { ofEntry } = useEntryText();
+  const { kind, entry } = item;
+  const code = entryCode(item);
+  const when = useWhen(item);
   return (
     <li id={`trip-entry-${entry.id}`}>
-      <UnstyledButton
-        className={rows.booking}
-        data-table={wide || undefined}
-        aria-current={openId === entry.id || undefined}
-        onClick={() => openEntry({ kind, id: entry.id })}>
-        {kind === 'lodging' ? (
-          <span className={rows.swatch} style={{ background: stayColor(entry) }} aria-hidden />
-        ) : (
-          <Icon size={24} stroke={1.75} aria-hidden />
-        )}
+      <UnstyledButton className={rows.booking} onClick={() => openEntry({ kind, id: entry.id })}>
+        <Tile item={item} />
         <span className={rows.main}>
-          <b>{title}</b>
-          <span className={`${rows.sub} surmai-numbers`}>{wide ? subtitle : when}</span>
-          {code && !wide && (
+          <b>{ofEntry(item).title}</b>
+          <span className={`${rows.sub} surmai-numbers`}>{when}</span>
+          {code && (
             <span className={rows.code}>
               {t('trip_code', 'Code')} <b>{code}</b>
             </span>
           )}
           <NotSyncedBadge tripId={trip.id} recordId={entry.id} />
         </span>
-        {wide && <span className={`${rows.when} surmai-numbers`}>{when}</span>}
-        {wide && <span className={rows.when}>{code && <b>{code}</b>}</span>}
         <span>{isWaiting(item) && <WaitingLabel />}</span>
       </UnstyledButton>
     </li>
+  );
+};
+
+/** The same with room for columns. A click anywhere on the row opens it, its name for the keyboard. */
+const BookingLine = ({ item }: { item: DayEntry }) => {
+  const { openEntry, openId, trip } = useTripScreen();
+  const { ofEntry } = useEntryText();
+  const { kind, entry } = item;
+  const when = useWhen(item);
+  const { title, subtitle } = ofEntry(item);
+  // A journey says who runs it, everything else where it is
+  const journey = kind === 'transportation' && entry.type !== 'rental_car' && entry.type !== 'parking';
+  const ends = journey ? journeyEnds(item) : undefined;
+  const where = journey
+    ? entry.type === 'flight' && [ends?.from.name, ends?.to.name].filter(Boolean).join(' → ')
+    : subtitle;
+  return (
+    <tr id={`trip-entry-${entry.id}`} onClick={() => openEntry({ kind, id: entry.id })}>
+      <td>
+        <div className={classes.what}>
+          <Tile item={item} />
+          <div>
+            <UnstyledButton aria-current={openId === entry.id || undefined}>{title}</UnstyledButton>{' '}
+            {isWaiting(item) && <WaitingLabel />}
+            {journey && subtitle && <small>{subtitle}</small>}
+            {where && <small className={classes.narrow}>{where}</small>}
+            <NotSyncedBadge tripId={trip.id} recordId={entry.id} />
+          </div>
+        </div>
+      </td>
+      <td className={classes.where}>{where}</td>
+      <td className="surmai-numbers">{when}</td>
+      <td className={classes.code}>{entryCode(item)}</td>
+    </tr>
+  );
+};
+
+type Gap = { key: string; title: string; sub: string; add?: () => void };
+type Group = { title: string; sub?: string; items: DayEntry[]; gaps?: Gap[] };
+
+/** Every booking in one table, with the nights that have no place in it as well. */
+const BookingTable = ({ groups }: { groups: Group[] }) => {
+  const { t } = useTranslation();
+  return (
+    <div className={rows.sheet}>
+      <table className={classes.table}>
+        <thead>
+          <tr>
+            <th scope="col">{t('trip_what', 'What')}</th>
+            <th scope="col" className={classes.where}>
+              {t('trip_where', 'Where')}
+            </th>
+            <th scope="col">{t('trip_when', 'When')}</th>
+            <th scope="col" className={classes.code}>
+              {t('trip_code', 'Code')}
+            </th>
+          </tr>
+        </thead>
+        {groups.map(({ title, sub, items, gaps = [] }) => (
+          <tbody key={title}>
+            <tr className={classes.group}>
+              <th scope="rowgroup" colSpan={4}>
+                {title}
+                {sub && <small>{sub}</small>}
+              </th>
+            </tr>
+            {items.map((item) => (
+              <BookingLine key={item.entry.id} item={item} />
+            ))}
+            {gaps.map((gap) => (
+              <tr key={gap.key} className={classes.gap}>
+                <td colSpan={4}>
+                  <div className={classes.what}>
+                    <span className={rows.tile} aria-hidden>
+                      <IconAlertTriangle size={22} stroke={1.75} />
+                    </span>
+                    <div>
+                      <b>{gap.title}</b>
+                      <small>{gap.sub}</small>
+                    </div>
+                    {gap.add && (
+                      <UnstyledButton className={rows.fix} onClick={gap.add}>
+                        <IconPlus size={18} aria-hidden /> {t('trip_add_stay', 'Add a place to stay')}
+                      </UnstyledButton>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
+    </div>
   );
 };
 
@@ -155,7 +256,7 @@ export const BookingsView = () => {
   const { trip, timeline, wide, canEdit, addEntry, openEntry, refetch } = useTripScreen();
   const { placesExplorerEnabled, offline } = useSurmaiContext();
   const [explorerOpened, explorer] = useDisclosure(false);
-  const { transportations = [], lodgings = [], activities = [], moments, loaded, nights, today } = timeline;
+  const { transportations = [], lodgings = [], activities = [], moments, loaded, nights, today, phase } = timeline;
 
   // Links from the home page open a form, already filled in
   useAddFromLink('transportation', loaded, canEdit, ({ type, from, to }) =>
@@ -198,8 +299,37 @@ export const BookingsView = () => {
 
   const waiting = all.filter(isWaiting).length;
   const { covered, needed } = nightCount(nights);
-  // With room for it, what is missing stands beside the list
-  const gaps = wide ? [] : sleepRuns(nights).filter((run) => run.kind === 'gap' && run.to >= today);
+  const gaps = sleepRuns(nights)
+    .filter((run) => run.kind === 'gap' && run.to >= today)
+    .map((run): Gap => {
+      const from = run.from < today ? today : run.from;
+      const dates = nightsText(from, run.to, (first, last) =>
+        t('trip_from_to', '{{from}} to {{to}}', { from: first, to: last })
+      );
+      return {
+        key: run.from,
+        title: t('trip_nothing_for', 'Nothing for {{dates}}', { dates }),
+        sub: t('trip_nights_without', '{{count}} nights without a place', {
+          count: dayjs(run.to).diff(dayjs(from), 'day') + 1,
+        }),
+        add: canEdit
+          ? () => addEntry({ kind: 'lodging', from, to: dayjs(run.to).add(1, 'day').format('YYYY-MM-DD') })
+          : undefined,
+      };
+    });
+  const groups: Group[] = [
+    { title: t('trip_rides', 'Flights, cars, parking'), items: rides },
+    {
+      title: t('trip_places_to_sleep', 'Places to sleep'),
+      sub:
+        needed > 0
+          ? t('trip_nights_have_place', '{{covered}} of {{nights}} nights have a place', { covered, nights: needed })
+          : undefined,
+      items: stays,
+      gaps,
+    },
+    { title: t('trip_things_to_do', 'Things to do'), items: plans },
+  ].filter(({ items, gaps: missing = [] }) => items.length + missing.length > 0);
   const canExplore = placesExplorerEnabled && canEdit && !offline;
 
   return (
@@ -224,56 +354,22 @@ export const BookingsView = () => {
         <ActivityExplorerModal trip={trip} opened={explorerOpened} onClose={explorer.close} onSuccess={refetch} />
       )}
 
-      {rides.length > 0 && (
-        <Section title={t('trip_rides', 'Flights, cars, parking')}>
-          {rides.map((item) => (
-            <BookingRow key={item.entry.id} item={item} />
-          ))}
-        </Section>
-      )}
-      {(stays.length > 0 || gaps.length > 0) && (
-        <Section
-          title={t('trip_places_to_sleep', 'Places to sleep')}
-          sub={
-            needed > 0
-              ? t('trip_nights_have_place', '{{covered}} of {{nights}} nights have a place', {
-                  covered,
-                  nights: needed,
-                })
-              : undefined
-          }
-        >
-          {stays.map((item) => (
-            <BookingRow key={item.entry.id} item={item} />
-          ))}
-          {gaps.map((run) => {
-            const from = run.from < today ? today : run.from;
-            const count = dayjs(run.to).diff(dayjs(from), 'day') + 1;
-            return (
-              <NeedRow
-                key={run.from}
-                title={t('trip_nothing_for', 'Nothing for {{dates}}', {
-                  dates: nightsText(from, run.to, (first, last) =>
-                    t('trip_from_to', '{{from}} to {{to}}', { from: first, to: last })
-                  ),
-                })}
-                sub={t('trip_nights_without', '{{count}} nights without a place', { count })}
-                onClick={
-                  canEdit
-                    ? () => addEntry({ kind: 'lodging', from, to: dayjs(run.to).add(1, 'day').format('YYYY-MM-DD') })
-                    : undefined
-                }
-              />
-            );
-          })}
-        </Section>
-      )}
-      {plans.length > 0 && (
-        <Section title={t('trip_things_to_do', 'Things to do')}>
-          {plans.map((item) => (
-            <BookingRow key={item.entry.id} item={item} />
-          ))}
-        </Section>
+      {wide ? (
+        <>
+          {groups.length > 0 && <BookingTable groups={groups} />}
+          {phase !== 'after' && <StillMissing />}
+        </>
+      ) : (
+        groups.map(({ title, sub, items, gaps: missing = [] }) => (
+          <Section key={title} title={title} sub={sub}>
+            {items.map((item) => (
+              <BookingRow key={item.entry.id} item={item} />
+            ))}
+            {missing.map((gap) => (
+              <NeedRow key={gap.key} title={gap.title} sub={gap.sub} onClick={gap.add} />
+            ))}
+          </Section>
+        ))
       )}
     </>
   );

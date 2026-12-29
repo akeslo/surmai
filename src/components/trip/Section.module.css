@@ -10,11 +10,6 @@
   flex-wrap: wrap;
   gap: 0 var(--mantine-spacing-xs);
   padding-inline-end: var(--mantine-spacing-sm);
-  border-bottom: 1px solid transparent;
-
-  [data-active] > & {
-    border-bottom-color: var(--surmai-border);
-  }
 
   @media (max-width: $mantine-breakpoint-sm) {
     padding-inline-end: var(--mantine-spacing-xs);
@@ -44,7 +39,7 @@
     padding-block: 2px;
     display: flex;
     align-items: baseline;
-    gap: 8px;
+    gap: 12px;
   }
 
   :global(.mantine-Accordion-label) {
@@ -53,8 +48,14 @@
 }
 
 .icon {
-  display: inline-flex;
-  color: var(--mantine-color-dimmed);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--surmai-tint);
+  color: var(--surmai-tint-text);
 }
 
 .content {
@@ -66,17 +67,19 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 8px;
+  gap: 0 10px;
   min-width: 0;
 }
 
 .title {
   font-weight: 700;
-  font-size: var(--mantine-font-size-md);
+  font-size: var(--mantine-font-size-lg);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
 }
 
 .count {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--mantine-color-dimmed);
   font-size: var(--mantine-font-size-sm);
 }
@@ -119,18 +122,16 @@
   display: flex;
   align-items: center;
   gap: var(--mantine-spacing-xs);
-  padding: 10px 14px;
+  padding: 10px 16px;
   color: var(--mantine-color-dimmed);
   font-size: var(--mantine-font-size-sm);
 }
 
 /* A labelled group of rows inside a section, such as Rentals */
 .groupLabel {
-  padding: 8px 14px 2px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  padding: 8px 16px 2px;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
   color: var(--mantine-color-dimmed);
   border-top: 1px solid var(--surmai-border);
 }

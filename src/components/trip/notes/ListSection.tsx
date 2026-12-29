@@ -14,6 +14,7 @@ import { CopyPackingModal } from '@src/components/trip/notes/CopyPackingModal.ts
 import { ListItemForm } from '@src/components/trip/notes/ListItemForm.tsx';
 import { ListItemRow } from '@src/components/trip/notes/ListItemRow.tsx';
 import classes from '@src/components/trip/notes/Lists.module.css';
+import { PackingGrid } from '@src/components/trip/notes/PackingGrid.tsx';
 import { SharedPackingRow } from '@src/components/trip/notes/SharedPackingRow.tsx';
 import { SectionItem } from '@src/components/trip/Section.tsx';
 import { categoriesOf, groupItems } from '@src/lib/listGroups.ts';
@@ -168,6 +169,29 @@ export const ListSection = ({
     });
   };
 
+  const ownerName = (entry: TripListItem) => travellerName(entry.traveller) || t('list_shared', 'Shared');
+  // Everybody's things against everybody, with room for the columns
+  const inGrid = !!merged && merged.length > 0 && !isMobile && people.length > 0;
+  const packers = people
+    .map((person) => ({ id: person === SHARED ? '' : person, name: personName(person) || '' }))
+    .filter(({ id }) => items.some((item) => (item.traveller || '') === id));
+
+  const editForm = (item: TripListItem) => (
+    <ListItemForm
+      key={item.id}
+      item={item}
+      travellers={travellers}
+      travellerName={travellerName}
+      categories={categoriesOf(items)}
+      onCancel={() => setEditingId(undefined)}
+      onSave={async (values) => {
+        const saved = await lists.update(item.id, values);
+        if (saved) setEditingId((current) => (current === item.id ? undefined : current));
+        return saved;
+      }}
+    />
+  );
+
   return (
     <SectionItem
       value={kind}
@@ -222,7 +246,28 @@ export const ListSection = ({
         </div>
       )}
 
-      {groups.map((group) => (
+      {inGrid ? (
+        <PackingGrid
+          title={text.title}
+          groups={groups.map(({ category, items: entries }) => ({
+            category,
+            rows: entries.map(({ id }) => rowOf.get(id)).filter((row) => !!row),
+          }))}
+          people={packers}
+          tripId={trip.id}
+          personName={ownerName}
+          canEdit={canEdit}
+          canTick={(entry) => canEdit || isMine(entry)}
+          formOf={(row) => {
+            const item = row.items.find(({ id }) => id === editingId);
+            return item && canEdit && editForm(item);
+          }}
+          onToggle={(entry, done) => void lists.update(entry.id, { done })}
+          onEdit={(entry) => setEditingId(entry.id)}
+          onDelete={(entry) => void remove(entry)}
+        />
+      ) : (
+        groups.map((group) => (
         <div key={group.category.toLowerCase()}>
           {groups.length + (group.category ? 1 : 0) > 1 && (
             <h3 className={classes.category}>
@@ -241,19 +286,7 @@ export const ListSection = ({
             if (editingId === item.id && canEdit) {
               return (
                 <li key={first.id}>
-                  <ListItemForm
-                    key={item.id}
-                    item={item}
-                    travellers={travellers}
-                    travellerName={travellerName}
-                    categories={categoriesOf(items)}
-                    onCancel={() => setEditingId(undefined)}
-                    onSave={async (values) => {
-                      const saved = await lists.update(item.id, values);
-                      if (saved) setEditingId((current) => (current === item.id ? undefined : current));
-                      return saved;
-                    }}
-                  />
+                  {editForm(item)}
                 </li>
               );
             }
@@ -263,7 +296,7 @@ export const ListSection = ({
                   key={first.id}
                   row={row}
                   tripId={trip.id}
-                  personName={(entry) => travellerName(entry.traveller) || t('list_shared', 'Shared')}
+                  personName={ownerName}
                   canEdit={canEdit}
                   canTick={(entry) => canEdit || isMine(entry)}
                   onToggle={(entry, done) => void lists.update(entry.id, { done })}
@@ -291,7 +324,8 @@ export const ListSection = ({
           })}
           </ul>
         </div>
-      ))}
+        ))
+      )}
 
       {canEdit && (
         <form className={classes.add} onSubmit={add}>

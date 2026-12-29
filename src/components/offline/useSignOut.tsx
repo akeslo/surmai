@@ -10,12 +10,13 @@ import { syncChanges } from '@src/lib/offline/upload.ts';
 
 /** Signing out removes the saved trips and any changes not yet sent, which is worth a warning. */
 export const useSignOut = () => {
-  const { offline } = useSurmaiContext();
+  const { offline, followColors } = useSurmaiContext();
   const { t } = useTranslation();
   const navigate = useNavigate();
 
   const signOut = async () => {
     await logoutCurrentUser();
+    followColors?.(undefined);
     navigate(0);
   };
 

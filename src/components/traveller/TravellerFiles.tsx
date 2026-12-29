@@ -16,7 +16,6 @@ export const TravellerFiles = ({ profile }: { profile: TravellerProfile }) => {
     openContextModal({
       modal: 'attachmentViewer',
       title: file,
-      radius: 'md',
       withCloseButton: true,
       fullScreen: isMobile,
       size: 'auto',

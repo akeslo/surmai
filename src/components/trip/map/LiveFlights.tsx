@@ -39,7 +39,7 @@ const LiveFlight = ({ flight }: { flight: Transportation }) => {
     <Marker position={[position.latitude, position.longitude]} icon={icon} title={name} alt={name} zIndexOffset={1000}>
       <Popup>
         <Stack gap={4} miw={200}>
-          <Text size="xs" c="dimmed" tt="uppercase" fw={700} lts="0.06em" component="div">
+          <Text size="xs" c="dimmed" fw={700} component="div">
             {statusBadge(t, status).label}
           </Text>
           <Text fw={600} size="sm" component="div">

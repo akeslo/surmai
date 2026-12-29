@@ -10,9 +10,7 @@
 
 .endpointLabel {
   flex: none;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--mantine-color-dimmed);
 }
 

@@ -1,0 +1,99 @@
+/* Sizes are in the pixels of the design times --surmai-px, which follows the reader's text size */
+.line {
+  --time: calc(72 * var(--surmai-px));
+  --dot: calc(18 * var(--surmai-px));
+  --gap: calc(9 * var(--surmai-px));
+  --side: calc(16 * var(--surmai-px));
+  /* The middle of a dot in the first line of its row */
+  --first: calc(21 * var(--surmai-px));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    position: relative;
+  }
+
+  /* One line behind the dots, from the first of them to the last */
+  > li::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(var(--side) + var(--time) + var(--gap) + var(--dot) / 2 - 1px);
+    width: 2px;
+    background: var(--trip-line);
+  }
+
+  > li:first-child::before {
+    top: var(--first);
+  }
+
+  > li:last-child::before {
+    bottom: auto;
+    height: var(--first);
+  }
+
+  > li:only-child::before {
+    display: none;
+  }
+}
+
+.now {
+  display: grid;
+  grid-template-columns: var(--time) var(--dot) auto minmax(0, 1fr);
+  gap: 0 var(--gap);
+  align-items: center;
+  min-height: calc(42 * var(--surmai-px));
+  padding: 0 var(--side);
+  font-size: calc(15 * var(--surmai-px));
+  font-weight: 700;
+  color: var(--trip-missing);
+
+  > span {
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  i {
+    position: relative;
+    justify-self: center;
+    width: calc(10 * var(--surmai-px));
+    height: calc(10 * var(--surmai-px));
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &::after {
+    content: '';
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+  }
+
+  p {
+    grid-column: 3 / -1;
+    order: 1;
+    margin: 0;
+    padding-bottom: calc(12 * var(--surmai-px));
+    font-size: calc(16 * var(--surmai-px));
+    font-weight: 400;
+    color: var(--trip-muted);
+  }
+}
+
+.line > .next {
+  &::before {
+    display: none;
+  }
+}
+
+.earlier button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: calc(44 * var(--surmai-px));
+  padding-inline: calc(var(--side) + var(--time) + var(--dot) + 2 * var(--gap)) var(--side);
+  font-size: calc(15 * var(--surmai-px));
+  font-weight: 600;
+  color: var(--trip-link);
+}

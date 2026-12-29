@@ -34,8 +34,9 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       networkMode: 'always',
-      // Asking again will not put a copy on the device
-      retry: (failures, error) => !(error instanceof NotSavedError) && failures < 3,
+      // Asking again will not put a copy on the device, nor bring back what is not there
+      retry: (failures, error) =>
+        !(error instanceof NotSavedError) && (error as { status?: number }).status !== 404 && failures < 3,
     },
     mutations: { networkMode: 'always' },
   },

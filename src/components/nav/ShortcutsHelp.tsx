@@ -34,7 +34,7 @@ export const ShortcutsHelp = () => {
     <Stack gap="md">
       {groups.map(([title, rows]) => (
         <div key={title}>
-          <Text size="xs" fw={700} tt="uppercase" c="dimmed" mb={4}>
+          <Text size="xs" fw={700} c="dimmed" mb={4}>
             {title}
           </Text>
           {rows.map(([keys, label], index) => (

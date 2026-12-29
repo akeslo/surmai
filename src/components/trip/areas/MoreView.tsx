@@ -24,6 +24,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useSurmaiContext } from '@src/app/useSurmaiContext.ts';
 import { useCurrentUser } from '@src/auth/useCurrentUser.ts';
 import classes from '@src/components/trip/areas/MoreView.module.css';
+import rows from '@src/components/trip/areas/Rows.module.css';
 import { useTripScreen } from '@src/components/trip/areas/tripScreen.ts';
 import { TripAttachments } from '@src/components/trip/attachments/TripAttachments.tsx';
 import { BasicInfo } from '@src/components/trip/basic/BasicInfo.tsx';
@@ -62,7 +63,9 @@ type Row = {
 const MoreRow = ({ Icon, label, value, page, run, off, danger }: Row) => {
   const inside = (
     <>
-      <Icon size={24} stroke={1.75} aria-hidden />
+      <span className={rows.tile}>
+        <Icon size={22} stroke={1.75} aria-hidden />
+      </span>
       <span>{label}</span>
       {value !== undefined && value !== '' && <small className="surmai-numbers">{value}</small>}
       <IconChevronRight size={20} stroke={1.75} aria-hidden />
@@ -204,7 +207,7 @@ const MoreList = () => {
 
   const list = (
     <>
-      <ul className={classes.list}>
+      <ul className={`${rows.sheet} ${classes.list}`} data-sheet>
         {about
           // The two long lists are open beside this one
           .filter(({ id }) => !wide || (id !== 'todo' && id !== 'packing'))
@@ -212,13 +215,17 @@ const MoreList = () => {
             <MoreRow key={row.id} {...row} />
           ))}
       </ul>
-      <h3 className={classes.group}>{t('trip_this_trip', 'This trip')}</h3>
-      {offline && <p className={classes.hint}>{t('offline_needs_server', 'Needs a connection to your server')}</p>}
-      <ul className={classes.list}>
-        {actions.map((row) => (
-          <MoreRow key={row.id} {...row} />
-        ))}
-      </ul>
+      <section className={rows.sheet}>
+        <h3 className={rows.heading}>
+          {t('trip_this_trip', 'This trip')}
+          {offline && <small>{t('offline_needs_server', 'Needs a connection to your server')}</small>}
+        </h3>
+        <ul className={classes.list}>
+          {actions.map((row) => (
+            <MoreRow key={row.id} {...row} />
+          ))}
+        </ul>
+      </section>
     </>
   );
 
@@ -249,7 +256,7 @@ const Page = ({ page }: { page: MorePage }) => {
   switch (page) {
     case 'about':
       return (
-        <Accordion order={2} chevronPosition="left" variant="separated" multiple defaultValue={['basic_info']} mt="sm">
+        <Accordion order={2} chevron={null} chevronSize={0} variant="separated" multiple defaultValue={['basic_info']}>
           <BasicInfo trip={trip} refetch={refetch} />
         </Accordion>
       );
@@ -267,11 +274,13 @@ const Page = ({ page }: { page: MorePage }) => {
 export const MoreView = ({ page }: { page?: MorePage }) => {
   const { t } = useTranslation();
   if (!page) return <MoreList />;
+  const title = { expenses: t('trip_costs', 'Costs'), attachments: t('trip_files', 'Files') }[page as string];
   return (
     <div className={classes.page}>
       <Link className={classes.back} to={{ hash: 'more' }}>
         <IconChevronLeft size={22} stroke={1.75} aria-hidden /> {t('more', 'More')}
       </Link>
+      {title && <h2 className={classes.title}>{title}</h2>}
       <Page page={page} />
     </div>
   );

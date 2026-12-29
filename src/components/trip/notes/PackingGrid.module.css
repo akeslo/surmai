@@ -1,0 +1,72 @@
+/* Many people scroll sideways in here rather than push the page wider */
+.scroller {
+  overflow-x: auto;
+}
+
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    text-align: start;
+    font-weight: 500;
+  }
+
+  tr > :first-child {
+    padding-inline-start: 16px;
+  }
+
+  thead th {
+    padding-block: 10px 4px;
+    font-size: var(--mantine-font-size-sm);
+    color: var(--mantine-color-dimmed);
+  }
+
+  tbody tr:not(.group) + tr:not(.group) {
+    border-top: 1px solid var(--surmai-border);
+  }
+
+  tbody tr:not(.group):hover {
+    background: var(--surmai-hover);
+  }
+}
+
+.name {
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+
+  tr[data-done] & {
+    color: var(--mantine-color-dimmed);
+    text-decoration: line-through;
+  }
+}
+
+.grid .person {
+  width: 1%;
+  min-width: 68px;
+  max-width: 110px;
+  padding: 0 4px;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions {
+  width: 1%;
+  padding-inline: 4px 8px;
+}
+
+.grid .group th {
+  padding: 14px 16px 4px;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 700;
+
+  span {
+    margin-inline-start: 8px;
+    font-size: var(--mantine-font-size-sm);
+    font-weight: 500;
+    color: var(--mantine-color-dimmed);
+  }
+}

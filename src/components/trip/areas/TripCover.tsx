@@ -12,16 +12,23 @@ import { placeholderGradient } from '@src/lib/tripCover.ts';
 import { formatTripDates, tripDays } from '@src/lib/tripPhase.ts';
 
 import type { Trip } from '@src/types/trips.ts';
+import type { ReactNode } from 'react';
 
 /** The cover photo with the name of the trip, and whether it is on this device. */
 export const TripCover = ({
   trip,
   wide,
+  tall,
+  children,
   onOutOfSight,
   onEdit,
 }: {
   trip: Trip;
   wide: boolean;
+  /** Leaves room for the strip of days, which stands on it */
+  tall?: boolean;
+  /** Beside the name, where there is room */
+  children?: ReactNode;
   onOutOfSight: (out: boolean) => void;
   onEdit?: () => void;
 }) => {
@@ -48,9 +55,10 @@ export const TripCover = ({
       className={classes.band}
       style={{ background: url ? undefined : placeholderGradient(trip.id) }}
       data-wide={wide || undefined}
+      data-tall={tall || undefined}
     >
       {url && <img src={url} alt="" />}
-      <div>
+      <div className={classes.name}>
         <h1>{trip.name}</h1>
         {wide && (
           <p className="surmai-numbers">
@@ -71,6 +79,7 @@ export const TripCover = ({
           </p>
         )}
       </div>
+      {children}
       {wide && onEdit && (
         <UnstyledButton className={classes.edit} onClick={onEdit}>
           <IconPencil size={20} stroke={1.75} aria-hidden />

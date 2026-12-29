@@ -104,9 +104,10 @@ const palette = ({ block, page }: TripSeed, dark: boolean): TripPalette => {
   const step = dark ? 0.01 : -0.01;
   const tint: Hue = { h: page.h, c: between(page.c, 0, 0.12) };
   const deep: Hue = { h: block.h, c: between(block.c, 0, 0.09) };
-  const pageColor = dark ? oklch(0.195, Math.min(deep.c, 0.018), deep.h) : oklch(0.978, tint.c * 0.075, tint.h);
+  // Tinted enough for the white sheets to stand on it
+  const pageColor = dark ? oklch(0.195, Math.min(deep.c, 0.018), deep.h) : oklch(0.935, tint.c * 0.11, tint.h);
   const raise = dark ? oklch(0.245, Math.min(deep.c, 0.022), deep.h) : '#ffffff';
-  const line = dark ? oklch(0.335, Math.min(deep.c, 0.025), deep.h) : oklch(0.895, tint.c * 0.15, tint.h);
+  const line = dark ? oklch(0.335, Math.min(deep.c, 0.025), deep.h) : oklch(0.885, tint.c * 0.12, tint.h);
   const surfaces = [pageColor, raise];
 
   const blockColor = readable(dark ? 0.35 : 0.415, -0.01, deep, ['#ffffff'], 7);
@@ -151,6 +152,22 @@ export const tripPalettes = (seed: TripSeed): TripPalettes => ({
   light: palette(seed, false),
   dark: palette(seed, true),
 });
+
+/** How light each of the ten shades is, from the palest tint to the darkest. */
+const BRAND = [0.965, 0.925, 0.86, 0.78, 0.69, 0.6, 0.52, 0.45, 0.405, 0.34];
+const GRAY = [0.975, 0.955, 0.925, 0.89, 0.84, 0.74, 0.6, 0.45, 0.35, 0.25];
+/** 7 is a sheet in dark mode and 8 the page behind it */
+const DARK = [0.94, 0.83, 0.69, 0.56, 0.43, 0.36, 0.295, 0.245, 0.195, 0.155];
+
+/** The same hues as ten-step scales, for buttons, fields and everything else that is not of a trip. */
+export const themeScales = ({ block, page }: TripSeed) => {
+  const colour = between(block.c, 0.02, 0.09);
+  return {
+    brand: BRAND.map((L, index) => oklch(L, colour * Math.min(1, 0.22 + index * 0.16), block.h)),
+    gray: GRAY.map((L) => oklch(L, Math.min(page.c * 0.1, 0.012), page.h)),
+    dark: DARK.map((L) => oklch(L, Math.min(block.c, 0.02), block.h)),
+  };
+};
 
 const BINS = 24;
 
@@ -198,7 +215,8 @@ export const seedFromPixels = (pixels: ArrayLike<number>): TripSeed | undefined 
     if (L > 0.6) add(light, c * L);
   }
   if (counted === 0) return undefined;
-  const block = strongest(dark, counted * 0.0005);
+  // The dark parts of a pale photo weigh little, and when it has none its light parts say the hue
+  const block = strongest(dark, counted * 0.0001) || strongest(light, counted * 0.002);
   if (!block) return undefined;
   return { block: { h: block.h, c: Math.max(block.c, 0.045) }, page: strongest(light, counted * 0.0005) || block };
 };

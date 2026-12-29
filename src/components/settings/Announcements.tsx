@@ -88,7 +88,7 @@ export const Announcements = () => {
   ));
 
   return (
-    <Card withBorder radius="md" p="md">
+    <Card withBorder p="md">
       <Stack gap="sm">
         <Group justify="space-between">
           {/* The section header already says what this is; the card says how many */}

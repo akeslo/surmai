@@ -66,7 +66,7 @@ export const UserNotifications = () => {
                     </Text>
                   </Box>
                   {!notification.read && (
-                    <Badge color="blue" size="sm" style={{ flexShrink: 0 }}>
+                    <Badge size="sm" style={{ flexShrink: 0 }}>
                       {t('new', 'New')}
                     </Badge>
                   )}

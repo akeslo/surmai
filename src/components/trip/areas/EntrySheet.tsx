@@ -27,7 +27,7 @@ import { countNights, formatSpan } from '@src/lib/time.ts';
 import { webLink } from '@src/lib/tripLists.ts';
 
 import type { DayEntry } from '@src/lib/dayOrder.ts';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 const Field = ({ label, children }: { label: string; children?: ReactNode }) =>
   children ? (
@@ -233,12 +233,10 @@ export const EntryDetails = ({
 /** All there is to know about a booking, from the bottom of the screen; its form and deleting it are in here. */
 export const EntrySheet = ({
   item,
-  colors,
   onClose,
   ...actions
 }: {
   item?: DayEntry;
-  colors: CSSProperties;
   onClose: () => void;
   onEdit: () => void;
   onDuplicate: () => void;
@@ -252,7 +250,6 @@ export const EntrySheet = ({
       position="bottom"
       title={item && ofEntry(item).title}
       closeButtonProps={{ 'aria-label': t('close', 'Close'), size: 44, iconSize: 24 }}
-      style={colors}
       classNames={{ content: classes.content, header: classes.header, title: classes.title, body: classes.body }}
     >
       {item && <EntryDetails item={item} onClose={onClose} {...actions} />}

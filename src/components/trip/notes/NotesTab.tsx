@@ -62,13 +62,15 @@ export const NotesTab = ({
       <Accordion
         order={2}
         chevronPosition="left"
+        // By itself there is nothing to fold
+        {...(only && { chevron: null, chevronSize: 0 })}
         variant="separated"
         multiple
         value={only ? [only] : folds.open}
         onChange={only ? undefined : folds.setOpen}
         // Keeps notes being written while their section is folded
         keepMountedMode="display-none"
-        mt="sm"
+        mt={only ? 0 : 'sm'}
       >
         {kinds.map((kind) => (
           <ListSection

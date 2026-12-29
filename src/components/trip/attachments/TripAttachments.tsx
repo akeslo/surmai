@@ -151,7 +151,6 @@ export const TripAttachments = ({
     openContextModal({
       modal: 'attachmentViewer',
       title: attachment.name,
-      radius: 'md',
       withCloseButton: true,
       fullScreen: isMobile,
       size: 'auto',

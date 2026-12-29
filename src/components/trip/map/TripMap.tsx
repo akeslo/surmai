@@ -170,7 +170,7 @@ export const TripMap = ({ trip }: { trip: Trip }) => {
                     <EntryIcon size={17} />
                   </div>
                   <div style={{ minWidth: 0 }}>
-                    <Anchor component={Link} to={entryLink(tripId, entry)} size="sm" fw={600} c="var(--mantine-color-text)">
+                    <Anchor component={Link} to={entryLink(tripId, entry)} size="sm" fw={600} c="var(--mantine-color-text)" className={classes.name}>
                       {entry.name}
                     </Anchor>
                     <Text size="xs" c="dimmed">

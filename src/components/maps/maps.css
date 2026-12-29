@@ -56,7 +56,7 @@
 
 .leaflet-container .leaflet-popup-content {
   margin: 10px 14px;
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   line-height: 1.4;
 }
 
@@ -67,7 +67,7 @@
 .leaflet-container .leaflet-control-attribution {
   background: color-mix(in srgb, var(--surmai-surface) 85%, transparent);
   color: var(--mantine-color-dimmed);
-  font-size: 10px;
+  font-size: var(--mantine-font-size-xs);
 
   & a {
     color: inherit;

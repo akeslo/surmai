@@ -11,16 +11,19 @@ import type { PackingRow } from '@src/lib/packingRows.ts';
 import type { TripListItem } from '@src/types/trips.ts';
 
 /** One person's tick for a thing that several people pack. */
-const PersonChip = ({
+export const PersonTick = ({
   item,
   person,
   disabled,
   onToggle,
+  short = false,
 }: {
   item: TripListItem;
   person: string;
   disabled: boolean;
   onToggle: (done: boolean) => void;
+  /** In a column that names the person already */
+  short?: boolean;
 }) => {
   // Ticked in the same moment it is tapped; the lists follow a moment later
   const done = !!item.done;
@@ -32,7 +35,7 @@ const PersonChip = ({
   }
   const count = item.quantity && item.quantity > 0 ? ` × ${item.quantity}` : '';
   return (
-    <label className={classes.chipPerson} data-done={ticked || undefined}>
+    <label className={classes.chipPerson} data-short={short || undefined} data-done={ticked || undefined}>
       <input
         type="checkbox"
         aria-label={`${item.name.trim()}, ${person}${count}`}
@@ -48,11 +51,82 @@ const PersonChip = ({
       <span className={classes.chipBox} aria-hidden>
         {ticked && <IconCheck size={13} stroke={3} />}
       </span>
-      <span aria-hidden>
-        {person}
-        {count}
-      </span>
+      {(!short || count) && (
+        <span aria-hidden>
+          {!short && person}
+          {short ? count.trim() : count}
+        </span>
+      )}
     </label>
+  );
+};
+
+/** What is noted on a thing. */
+export const PackingNotes = ({
+  row,
+  personName,
+}: {
+  row: PackingRow;
+  personName: (item: TripListItem) => string;
+}) => {
+  // The same words for everyone are said once
+  const notes = [...new Set(row.items.map((item) => item.notes?.trim()).filter(Boolean))];
+  const forAll = notes.length === 1 && row.items.every((item) => item.notes?.trim() === notes[0]);
+  if (forAll) return <div className={classes.notes}>{notes[0]}</div>;
+  return row.items
+    .filter((item) => item.notes?.trim())
+    .map((item) => (
+      <div key={item.id} className={classes.notes}>
+        {personName(item)}: {item.notes}
+      </div>
+    ));
+};
+
+/** Changing or deleting a thing, for each who packs it. */
+export const PackingMenu = ({
+  row,
+  personName,
+  onEdit,
+  onDelete,
+}: {
+  row: PackingRow;
+  personName: (item: TripListItem) => string;
+  onEdit: (item: TripListItem) => void;
+  onDelete: (item: TripListItem) => void;
+}) => {
+  const { t } = useTranslation();
+  const alone = row.items.length === 1;
+  return (
+    <Menu position="bottom-end" withinPortal>
+      <Menu.Target>
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          size="lg"
+          aria-label={t('list_change_entry', 'Change {{name}}', { name: row.name })}
+        >
+          <IconDots size={18} stroke={1.6} />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        {row.items.map((item) => (
+          <Menu.Item key={item.id} leftSection={<IconPencil size={16} />} onClick={() => onEdit(item)}>
+            {alone ? t('edit', 'Edit') : t('list_edit_for', 'Edit for {{person}}', { person: personName(item) })}
+          </Menu.Item>
+        ))}
+        <Menu.Divider />
+        {row.items.map((item) => (
+          <Menu.Item
+            key={item.id}
+            color="red"
+            leftSection={<IconTrash size={16} />}
+            onClick={() => onDelete(item)}
+          >
+            {alone ? t('delete', 'Delete') : t('list_delete_for', 'Delete for {{person}}', { person: personName(item) })}
+          </Menu.Item>
+        ))}
+      </Menu.Dropdown>
+    </Menu>
   );
 };
 
@@ -77,30 +151,15 @@ export const SharedPackingRow = ({
   onEdit: (item: TripListItem) => void;
   onDelete: (item: TripListItem) => void;
 }) => {
-  const { t } = useTranslation();
-  // The same words for everyone are said once
-  const notes = [...new Set(row.items.map((item) => item.notes?.trim()).filter(Boolean))];
-  const forAll = notes.length === 1 && row.items.every((item) => item.notes?.trim() === notes[0]);
-
   return (
     <li className={classes.row} data-shared data-done={isPacked(row) || undefined}>
       <div className={classes.main}>
         <div className={classes.name}>{row.name}</div>
-        {forAll ? (
-          <div className={classes.notes}>{notes[0]}</div>
-        ) : (
-          row.items
-            .filter((item) => item.notes?.trim())
-            .map((item) => (
-              <div key={item.id} className={classes.notes}>
-                {personName(item)}: {item.notes}
-              </div>
-            ))
-        )}
+        <PackingNotes row={row} personName={personName} />
         <div className={classes.chips} role="group" aria-label={row.name}>
           {row.items.map((item) => (
             <Fragment key={item.id}>
-              <PersonChip
+              <PersonTick
                 item={item}
                 person={personName(item)}
                 disabled={!canTick(item)}
@@ -113,36 +172,7 @@ export const SharedPackingRow = ({
       </div>
       {canEdit && (
         <div className={classes.actions}>
-          <Menu position="bottom-end" withinPortal>
-            <Menu.Target>
-              <ActionIcon
-                variant="subtle"
-                color="gray"
-                size="lg"
-                aria-label={t('list_change_entry', 'Change {{name}}', { name: row.name })}
-              >
-                <IconDots size={18} stroke={1.6} />
-              </ActionIcon>
-            </Menu.Target>
-            <Menu.Dropdown>
-              {row.items.map((item) => (
-                <Menu.Item key={item.id} leftSection={<IconPencil size={16} />} onClick={() => onEdit(item)}>
-                  {t('list_edit_for', 'Edit for {{person}}', { person: personName(item) })}
-                </Menu.Item>
-              ))}
-              <Menu.Divider />
-              {row.items.map((item) => (
-                <Menu.Item
-                  key={item.id}
-                  color="red"
-                  leftSection={<IconTrash size={16} />}
-                  onClick={() => onDelete(item)}
-                >
-                  {t('list_delete_for', 'Delete for {{person}}', { person: personName(item) })}
-                </Menu.Item>
-              ))}
-            </Menu.Dropdown>
-          </Menu>
+          <PackingMenu row={row} personName={personName} onEdit={onEdit} onDelete={onDelete} />
         </div>
       )}
     </li>

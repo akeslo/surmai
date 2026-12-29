@@ -1,6 +1,10 @@
 /* Sizes are in the pixels of the design times --surmai-px, which follows the reader's text size */
 .head {
-  padding: calc(20 * var(--surmai-px)) calc(16 * var(--surmai-px)) calc(14 * var(--surmai-px));
+  padding: calc(16 * var(--surmai-px)) calc(20 * var(--surmai-px)) 0;
+
+  :global([data-wide]) & {
+    padding: calc(2 * var(--surmai-px)) calc(8 * var(--surmai-px)) calc(12 * var(--surmai-px));
+  }
 
   h2 {
     margin: 0;
@@ -11,53 +15,51 @@
   }
 
   p {
-    margin: calc(4 * var(--surmai-px)) 0 0;
+    margin: calc(2 * var(--surmai-px)) 0 0;
+    font-size: calc(15 * var(--surmai-px));
     color: var(--trip-muted);
   }
 }
 
-.group {
-  margin: 0;
-  padding: calc(24 * var(--surmai-px)) calc(16 * var(--surmai-px)) calc(8 * var(--surmai-px));
-  font-size: calc(17 * var(--surmai-px));
-  font-weight: 700;
-}
-
-.hint {
-  margin: 0;
-  padding: 0 calc(16 * var(--surmai-px)) calc(8 * var(--surmai-px));
-  color: var(--trip-muted);
-}
-
 .list {
+  list-style: none;
+}
+
+.list:not([data-sheet]) {
   margin: 0;
   padding: 0;
-  list-style: none;
-  border-bottom: 1px solid var(--trip-line);
 }
 
 .row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: calc(12 * var(--surmai-px));
   width: 100%;
-  min-height: calc(56 * var(--surmai-px));
+  min-height: calc(58 * var(--surmai-px));
   padding: calc(8 * var(--surmai-px)) calc(16 * var(--surmai-px));
-  border-top: 1px solid var(--trip-line);
   font-size: calc(17 * var(--surmai-px));
   font-weight: 600;
   color: var(--trip-ink);
   text-decoration: none;
 
+  li + li > &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    inset-inline: calc(68 * var(--surmai-px)) 0;
+    border-top: 1px solid var(--trip-line);
+  }
+
   svg {
     flex: none;
   }
 
-  svg:last-child {
+  > svg:last-child {
     color: var(--trip-muted);
   }
 
-  span {
+  > span {
     min-width: 0;
   }
 
@@ -69,12 +71,16 @@
     color: var(--trip-muted);
   }
 
-  span:has(+ svg) {
+  > span:has(+ svg) {
     flex: 1;
   }
 
   &[data-danger] {
     color: var(--trip-missing);
+
+    > :first-child {
+      --tile: var(--trip-missing);
+    }
   }
 
   &:disabled {
@@ -83,13 +89,23 @@
   }
 
   &:active {
-    background: var(--trip-line);
+    background: color-mix(in srgb, var(--trip-line) 60%, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:not(:disabled):hover {
+      background: var(--surmai-hover);
+    }
   }
 }
 
 /* The pages keep the look of the rest of the app, so they stand on its colours */
 .page {
   padding: calc(4 * var(--surmai-px)) calc(12 * var(--surmai-px)) 0;
+
+  :global([data-wide]) & {
+    padding: 0;
+  }
 }
 
 .back {
@@ -104,19 +120,35 @@
   text-decoration: none;
 }
 
+.title {
+  margin: 0 0 calc(12 * var(--surmai-px));
+  padding-inline-start: calc(8 * var(--surmai-px));
+  font-size: calc(26 * var(--surmai-px));
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* What folds elsewhere is a page of its own here */
+.page,
+.columns {
+  :global(.mantine-Accordion-chevron) {
+    display: none;
+  }
+}
+
 .columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
-  gap: calc(24 * var(--surmai-px));
-  padding: 0 calc(16 * var(--surmai-px)) calc(24 * var(--surmai-px));
+  gap: calc(12 * var(--surmai-px));
 
   > :last-child {
     grid-column: 1 / -1;
   }
 
   @container (min-width: 60rem) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr);
 
     > :last-child {
       grid-column: auto;

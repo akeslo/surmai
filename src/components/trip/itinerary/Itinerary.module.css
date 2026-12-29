@@ -21,9 +21,7 @@
   max-height: calc(100dvh - 120px);
   overflow-y: auto;
   background: var(--surmai-surface);
-  border: 1px solid var(--surmai-border);
-  border-radius: var(--mantine-radius-lg);
-  box-shadow: var(--mantine-shadow-xs);
+  border-radius: var(--surmai-sheet);
 
   @media (max-width: $mantine-breakpoint-md) {
     z-index: 2;
@@ -85,9 +83,7 @@
 
 .day {
   background: var(--surmai-surface);
-  border: 1px solid var(--surmai-border);
-  border-radius: var(--mantine-radius-lg);
-  box-shadow: var(--mantine-shadow-xs);
+  border-radius: var(--surmai-sheet);
   overflow: hidden;
   scroll-margin-top: calc(var(--app-shell-header-height, 48px) + rem(64px));
 
@@ -100,7 +96,7 @@
   display: flex;
   align-items: center;
   gap: var(--mantine-spacing-xs);
-  padding: 8px 14px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--surmai-border);
 }
 
@@ -138,7 +134,7 @@
   grid-template-columns: rem(72px) rem(28px) minmax(0, 1fr) auto;
   gap: 10px;
   align-items: start;
-  padding: 8px 14px;
+  padding: 8px 16px;
   min-height: 44px;
 
   & + & {

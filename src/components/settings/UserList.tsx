@@ -51,24 +51,31 @@ export const UserList = () => {
     return (
       <Table.Tr key={item.id}>
         <Table.Td>
-          <Group gap="sm">
+          <Group gap="sm" wrap="nowrap">
             <Avatar
               size={26}
               src={item.avatar ? getAttachmentUrl(item, item.avatar) : ''}
               name={item.name}
               radius={26}
             />
-            <Text fw={500}>{item.name}</Text>
-            {currentUser?.email === item.email && (
-              <Text c={'dimmed'} size={'sm'}>
-                {t('this_is_you', '(You)')}
+            <div style={{ minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
+              <Text fw={600} span>
+                {item.name}
+              </Text>{' '}
+              {currentUser?.email === item.email && (
+                <Text c="dimmed" size="sm" span>
+                  {t('this_is_you', '(You)')}
+                </Text>
+              )}
+              <Text size="sm" c="dimmed" hiddenFrom="sm">
+                {item.email}
               </Text>
-            )}
+            </div>
           </Group>
         </Table.Td>
-        <Table.Td>{item.email}</Table.Td>
-        <Table.Td>
-          <Group>
+        <Table.Td visibleFrom="sm">{item.email}</Table.Td>
+        <Table.Td w={1}>
+          <Group gap={4} wrap="nowrap" justify="flex-end">
             <ActionIcon
               variant={'default'}
               size="xl"
@@ -130,7 +137,7 @@ export const UserList = () => {
   });
 
   return (
-    <Card withBorder radius="md" p="md">
+    <Card withBorder p="md">
       <Group justify={'space-between'} mb="sm">
         {/* The section header already says what this is; the card says how many */}
         <Text size={'sm'} c="dimmed" component={'div'}>
@@ -141,8 +148,6 @@ export const UserList = () => {
             openContextModal({
               modal: 'inviteUsersFormModal',
               title: t('invite_new_user', 'Invite New User'),
-              radius: 'md',
-              withCloseButton: false,
               size: 'auto',
               fullScreen: isMobile,
               innerProps: {},
@@ -193,11 +198,11 @@ export const UserList = () => {
         </Group>
 
         <ScrollArea mt={'md'}>
-          <Table miw={800} verticalSpacing="sm" striped>
+          <Table verticalSpacing="sm" horizontalSpacing={isMobile ? 0 : 'sm'}>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>{t('user_full_name', 'Name')}</Table.Th>
-                <Table.Th>{t('email_address', 'Email Address')}</Table.Th>
+                <Table.Th visibleFrom="sm">{t('email_address', 'Email Address')}</Table.Th>
                 <Table.Th>{t('actions', 'Actions')}</Table.Th>
               </Table.Tr>
             </Table.Thead>

@@ -10,6 +10,7 @@ import { MomentRow, SleepRow } from '@src/components/trip/areas/MomentRow.tsx';
 import { NextUp } from '@src/components/trip/areas/NextUp.tsx';
 import rows from '@src/components/trip/areas/Rows.module.css';
 import { StillMissing } from '@src/components/trip/areas/StillMissing.tsx';
+import { Earlier, NextRow, NowRow, Timeline } from '@src/components/trip/areas/Timeline.tsx';
 import { TodoRow } from '@src/components/trip/areas/TodoRow.tsx';
 import { useTripScreen } from '@src/components/trip/areas/tripScreen.ts';
 import { dayNoteText } from '@src/lib/dayNotes.ts';
@@ -32,7 +33,7 @@ const QUIET_HOURS = 3;
 const SHOWN_TODOS = 8;
 
 export const Section = ({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) => (
-  <section>
+  <section className={rows.sheet}>
     <h3 className={rows.heading}>
       {title}
       {sub && <small>{sub}</small>}
@@ -96,33 +97,39 @@ const NoPlace = ({ day }: { day: string }) => {
 };
 
 /** Before the trip: how it starts, what is missing, and what to do. After it, that it is over. */
-const Overview = () => {
+const Overview = ({ head }: { head: ReactNode }) => {
   const { t } = useTranslation();
   const { timeline, days, wide } = useTripScreen();
   const { phase, moments, today, lists } = timeline;
-  if (phase === 'after') {
-    return <p className={classes.quiet}>{t('trip_is_over', 'This trip is over.')}</p>;
-  }
-  const first = firstOfTrip(moments);
+  const first = phase === 'after' ? undefined : firstOfTrip(moments);
   const before = first ? moments.filter((item) => item.day === first.day && item.at.isBefore(first.at)) : [];
-  const todos = openTodos(lists.items);
+  const todos = phase === 'after' ? [] : openTodos(lists.items);
   return (
     <>
-      {first && <NextUp moment={first} />}
-      {before.length > 0 && first && (
-        <Section
-          title={
-            first.day === days.after(today)
-              ? t('trip_first_thing_tomorrow', 'First thing tomorrow')
-              : t('trip_first_thing', 'Before that, on {{day}}', { day: dayjs(first.day).format('ddd, MMM D') })
-          }
-        >
-          {before.map((item) => (
-            <MomentRow key={item.id} moment={item} />
-          ))}
-        </Section>
-      )}
-      {!wide && <StillMissing />}
+      <section className={rows.sheet} data-day>
+        {head}
+        {phase === 'after' && <p className={classes.quiet}>{t('trip_is_over', 'This trip is over.')}</p>}
+        {first && (
+          <>
+            {before.length > 0 && (
+              <h3 className={rows.heading}>
+                {first.day === days.after(today)
+                  ? t('trip_first_thing_tomorrow', 'First thing tomorrow')
+                  : t('trip_starts_on', 'It starts on {{day}}', { day: dayjs(first.day).format('ddd, MMM D') })}
+              </h3>
+            )}
+            <Timeline label={t('trip_how_it_starts', 'How the trip starts')}>
+              {before.map((item) => (
+                <MomentRow key={item.id} moment={item} />
+              ))}
+              <NextRow>
+                <NextUp moment={first} />
+              </NextRow>
+            </Timeline>
+          </>
+        )}
+      </section>
+      {phase !== 'after' && !wide && <StillMissing />}
       {todos.length > 0 && (
         <Section title={t('trip_before_you_leave', 'To do before you leave')}>
           {todos.slice(0, SHOWN_TODOS).map((item) => (
@@ -141,8 +148,8 @@ const Overview = () => {
   );
 };
 
-/** Today: what is next stands out, what is over goes to the end. */
-const Today = ({ items }: { items: Moment[] }) => {
+/** Today on one line: what is over, the present, what is next as the coloured block, and the rest. */
+const Today = ({ head, items }: { head: ReactNode; items: Moment[] }) => {
   const { t } = useTranslation();
   const { user } = useCurrentUser();
   const { timeline, wide } = useTripScreen();
@@ -164,41 +171,49 @@ const Today = ({ items }: { items: Moment[] }) => {
   // With room for it, the panel beside this one has them
   const todos = wide ? [] : todosOn(lists.items, today, today);
   const next = !large && later.length === 0 ? moments.find((item) => item.day > today && !over.has(item.id)) : undefined;
-  const allAfter = !large || later.every((item) => !item.at.isBefore(large.at));
+  const block = large && (
+    <NextRow>
+      <NextUp moment={large} running={running} />
+    </NextRow>
+  );
+  const nights = stays.map((stay) => <SleepRow key={stay.id} stay={stay} day={today} />);
+  const free =
+    large?.time && !running && large.day === today && large.at.diff(now, 'hour', true) > QUIET_HOURS
+      ? t('trip_nothing_until', 'Nothing planned until {{time}}.', { time: formatTime(large.time, user) })
+      : !large && later.length === 0
+        ? t('trip_nothing_more', 'Nothing more today.')
+        : undefined;
 
   return (
     <>
-      {large?.time && !running && large.day === today && large.at.diff(now, 'hour', true) > QUIET_HOURS && (
-        <p className={classes.quiet}>
-          {t('trip_nothing_until', 'Nothing planned until {{time}}.', { time: formatTime(large.time, user) })}
-        </p>
-      )}
-      {large ? (
-        <NextUp moment={large} running={running} />
-      ) : (
-        later.length === 0 && <p className={classes.quiet}>{t('trip_nothing_more', 'Nothing more today.')}</p>
-      )}
-      <NoPlace day={today} />
-      {later.length > 0 && (
-        <Section title={allAfter ? t('trip_later_today', 'Later today') : t('trip_also_today', 'Also today')}>
+      <section className={rows.sheet} data-day>
+        {head}
+        <Timeline label={t('today', 'Today')}>
+          <Earlier>
+            {earlier.map((item) => (
+              <MomentRow key={item.id} moment={item} over />
+            ))}
+          </Earlier>
+          <NowRow now={now} zone={(lead?.day === today ? lead : items.find(({ zone }) => zone))?.zone}>
+            {free}
+          </NowRow>
+          {/* An early flight tomorrow comes after tonight */}
+          {large && large.day <= today && block}
           {later.map((item) => (
             <MomentRow key={item.id} moment={item} />
           ))}
-          {stays.map((stay) => (
-            <SleepRow key={stay.id} stay={stay} day={today} />
-          ))}
-        </Section>
-      )}
-      {later.length === 0 && stays.length > 0 && (
-        <Section title={t('trip_tonight', 'Tonight')}>
-          {stays.map((stay) => (
-            <SleepRow key={stay.id} stay={stay} day={today} />
-          ))}
-        </Section>
-      )}
+          {nights}
+          {large && large.day > today && block}
+        </Timeline>
+      </section>
+      <NoPlace day={today} />
       {next && (
         <Section title={t('trip_next_day', 'Next, {{day}}', { day: dayjs(next.day).format('ddd, MMM D') })}>
-          <MomentRow moment={next} />
+          <li>
+            <Timeline label={t('trip_next', 'What is next')}>
+              <MomentRow moment={next} />
+            </Timeline>
+          </li>
         </Section>
       )}
       {todos.length > 0 && (
@@ -208,19 +223,12 @@ const Today = ({ items }: { items: Moment[] }) => {
           ))}
         </Section>
       )}
-      {earlier.length > 0 && (
-        <Section title={t('trip_earlier_today', 'Earlier today')}>
-          {earlier.map((item) => (
-            <MomentRow key={item.id} moment={item} over />
-          ))}
-        </Section>
-      )}
     </>
   );
 };
 
 /** Any other day, from its first thing to where the night is spent. */
-const OtherDay = ({ day, items }: { day: string; items: Moment[] }) => {
+const OtherDay = ({ head, day, items }: { head: ReactNode; day: string; items: Moment[] }) => {
   const { t } = useTranslation();
   const { timeline, canEdit, findPlace, openNote } = useTripScreen();
   const { placeSearchEnabled, offline } = useSurmaiContext();
@@ -229,17 +237,21 @@ const OtherDay = ({ day, items }: { day: string; items: Moment[] }) => {
   const todos = todosOn(lists.items, day, today);
   return (
     <>
-      {items.length === 0 && stays.length === 0 && (
-        <p className={classes.quiet}>{t('trip_nothing_planned', 'Nothing planned.')}</p>
-      )}
-      <ul className={rows.list}>
-        {items.map((item) => (
-          <MomentRow key={item.id} moment={item} over={over.has(item.id)} />
-        ))}
-        {stays.map((stay) => (
-          <SleepRow key={stay.id} stay={stay} day={day} />
-        ))}
-      </ul>
+      <section className={rows.sheet} data-day>
+        {head}
+        {items.length + stays.length === 0 ? (
+          <p className={classes.quiet}>{t('trip_nothing_planned', 'Nothing planned.')}</p>
+        ) : (
+          <Timeline label={dayjs(day).format('ddd, MMM D')}>
+            {items.map((item) => (
+              <MomentRow key={item.id} moment={item} over={over.has(item.id)} />
+            ))}
+            {stays.map((stay) => (
+              <SleepRow key={stay.id} stay={stay} day={day} />
+            ))}
+          </Timeline>
+        )}
+      </section>
       {day >= today && <NoPlace day={day} />}
       {todos.length > 0 && (
         <Section title={t('list_todo', 'To-do')}>
@@ -300,8 +312,7 @@ export const DaysView = () => {
         town,
       ];
 
-  return (
-    <>
+  const head = (
       <header className={classes.head}>
         <div aria-live="polite">
           <h2>{title}</h2>
@@ -334,8 +345,17 @@ export const DaysView = () => {
           </span>
         )}
       </header>
+  );
 
-      {!day ? <Overview /> : day === home ? <Today items={items} /> : <OtherDay day={day} items={items} />}
+  return (
+    <>
+      {!day ? (
+        <Overview head={head} />
+      ) : day === home ? (
+        <Today head={head} items={items} />
+      ) : (
+        <OtherDay head={head} day={day} items={items} />
+      )}
       {day && !(wide && day === home) && <DayNotes notes={days.notes[day] || []} />}
       {lists.error && !lists.items && (
         <p className={classes.quiet}>

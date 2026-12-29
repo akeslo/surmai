@@ -1,4 +1,4 @@
-import { Container, LoadingOverlay } from '@mantine/core';
+import { Center, Container, Loader } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
@@ -95,8 +95,12 @@ export const ViewTrip = () => {
     }
   }, [trip]);
 
-  if (isPending || attachmentsPending || expensesPending) {
-    return <LoadingOverlay visible={true} zIndex={1000} overlayProps={{ radius: 'sm', blur: 2 }} />;
+  if (isPending || (trip && (attachmentsPending || expensesPending))) {
+    return (
+      <Center mih="60vh">
+        <Loader aria-label="Loading" />
+      </Center>
+    );
   }
 
   if (!trip) {

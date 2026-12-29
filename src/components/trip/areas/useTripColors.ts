@@ -1,16 +1,17 @@
 import { useComputedColorScheme } from '@mantine/core';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 
+import { useSurmaiContext } from '@src/app/useSurmaiContext.ts';
 import { getAttachmentUrl } from '@src/lib/api';
 import { seedFromColor, seedFromPixels, tripPalettes } from '@src/lib/tripColors.ts';
 import { placeholderColors } from '@src/lib/tripCover.ts';
 
-import type { TripPalette, TripSeed } from '@src/lib/tripColors.ts';
+import type { TripSeed } from '@src/lib/tripColors.ts';
 import type { Trip } from '@src/types/trips.ts';
-import type { CSSProperties } from 'react';
 
 const SIDE = 48;
-const keyFor = (tripId: string) => `surmai-cover-colors-${tripId}`;
+// Numbered, so that what an earlier version read from a pale photo is read again
+const keyFor = (tripId: string) => `surmai-cover-colors-2-${tripId}`;
 
 /** The size of the cover that is saved for offline use as well */
 export const coverUrl = (trip: Trip, thumb = '300x125') =>
@@ -48,38 +49,14 @@ const readPhoto = async (url: string): Promise<TripSeed | null> => {
   return seedFromPixels(context.getImageData(0, 0, SIDE, SIDE).data) || null;
 };
 
-const variables = (colors: TripPalette) =>
-  ({
-    '--trip-page': colors.page,
-    '--trip-raise': colors.raise,
-    '--trip-ink': colors.ink,
-    '--trip-muted': colors.muted,
-    '--trip-line': colors.line,
-    '--trip-block': colors.block,
-    '--trip-block-text': colors.blockText,
-    '--trip-block-line': colors.blockLine,
-    '--trip-link': colors.link,
-    '--trip-selected': colors.selected,
-    '--trip-on-selected': colors.onSelected,
-    '--trip-waiting': colors.waiting,
-    '--trip-waiting-back': colors.waitingBack,
-    '--trip-missing': colors.missing,
-    '--trip-missing-back': colors.missingBack,
-  }) as CSSProperties;
-
-/**
- * The colours of a trip from its cover photo, as CSS variables, in the light
- * or dark the person chose. A trip without a photo, or with one in greys, uses
- * the colours that already stand in for its cover.
- */
-export const useTripColors = (trip: Trip) => {
-  const scheme = useComputedColorScheme('light');
-  const url = coverUrl(trip);
+/** What the cover gives: undefined while it is read, null for one in greys or none at all. */
+const useCoverSeed = (trip?: Trip) => {
+  const url = trip && coverUrl(trip);
   const [read, setRead] = useState<{ url: string; seed: TripSeed | null }>();
-  const seed = url ? (read?.url === url ? read.seed : remembered(trip)) : null;
+  const seed = trip && url ? (read?.url === url ? read.seed : remembered(trip)) : null;
 
   useEffect(() => {
-    if (!url || seed !== undefined) return;
+    if (!trip || !url || seed !== undefined) return;
     let gone = false;
     readPhoto(url).then(
       (found) => {
@@ -94,9 +71,43 @@ export const useTripColors = (trip: Trip) => {
     };
   }, [trip, url, seed]);
 
-  return useMemo(() => {
-    const [light, deep] = placeholderColors(trip.id);
-    const colors = tripPalettes(seed || seedFromColor(deep, light))[scheme];
-    return { style: variables(colors), stays: colors.stays };
-  }, [seed, scheme, trip.id]);
+  return seed;
+};
+
+/** A trip without a photo, or with one in greys, uses the colours that already stand in for its cover. */
+const placeholderSeed = (tripId: string) => {
+  const [light, deep] = placeholderColors(tripId);
+  return seedFromColor(deep, light);
+};
+
+const hues = ({ block, page }: TripSeed) => [block.h, block.c, page.h, page.c].join();
+
+/** The whole app takes the colours of a trip while it is open. Gives those of its places to sleep. */
+export const useTripColors = (trip: Trip) => {
+  const scheme = useComputedColorScheme('light');
+  const { showColors } = useSurmaiContext();
+  const cover = useCoverSeed(trip);
+  const found = cover || placeholderSeed(trip.id);
+  // Its numbers and not the object, which is a new one on every render
+  const key = hues(found);
+  const seed = useMemo(() => found, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useLayoutEffect(() => {
+    showColors?.(seed);
+    return () => showColors?.(undefined);
+  }, [seed, showColors]);
+
+  return useMemo(() => ({ stays: tripPalettes(seed)[scheme].stays }), [seed, scheme]);
+};
+
+/** The pages outside of trips take the colours of the current or next one. */
+export const useFollowTrip = (trip: Trip | undefined, loaded: boolean) => {
+  const { followColors } = useSurmaiContext();
+  const cover = useCoverSeed(trip);
+  const seed = trip ? cover || (cover === null ? placeholderSeed(trip.id) : undefined) : undefined;
+  const key = seed && hues(seed);
+  useEffect(() => {
+    if (key ? !!seed : loaded && !trip) followColors?.(seed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, loaded, !trip, followColors]);
 };

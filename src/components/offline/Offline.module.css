@@ -81,7 +81,7 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--mantine-font-size-xs);
   color: var(--surmai-accent-soft);
   background: var(--surmai-accent);
 }
