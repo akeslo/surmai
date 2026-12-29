@@ -129,6 +129,24 @@ describe('Settings forms for a setting saved as disabled', () => {
     });
   });
 
+  it('turns take-off and landing notifications on for the provider that follows aircraft', async () => {
+    vi.mocked(api.getSettingsForKey).mockImplementation(async (key: string) =>
+      key === 'flight_info_provider' ? ({ enabled: true, provider: 'adsb' } as never) : (undefined as never)
+    );
+    renderSetting(<FlightInfoProviderSettings />);
+
+    await userEvent.click(await screen.findByRole('switch', { name: /takes off and lands/ }));
+    expect(screen.queryByLabelText(/Budget a month/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(api.setSettingsForKey).toHaveBeenCalledWith('flight_info_provider', {
+        enabled: true,
+        provider: 'adsb',
+        alerts: true,
+      })
+    );
+  });
+
   it('sends a new flight provider key once and can remove the saved one', async () => {
     vi.mocked(api.getSettingsForKey).mockImplementation(async (key: string) =>
       key === 'flight_info_provider'

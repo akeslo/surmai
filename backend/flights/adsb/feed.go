@@ -49,6 +49,7 @@ var publicFeeds = []feed{
 type sighting struct {
 	flights.Position
 	feed string
+	slow bool // no faster than an aircraft on the ground
 }
 
 type aircraft struct {
@@ -56,7 +57,7 @@ type aircraft struct {
 	Latitude  *float64        `json:"lat"`
 	Longitude *float64        `json:"lon"`
 	Altitude  json.RawMessage `json:"alt_baro"` // feet, or "ground"
-	Speed     float64         `json:"gs"`       // knots
+	Speed     *float64        `json:"gs"`       // knots
 	Track     float64         `json:"track"`
 	SeenAgo   float64         `json:"seen_pos"` // seconds
 }
@@ -110,7 +111,8 @@ func (g *gate) enter(name string, clock func() time.Time) error {
 		return errPaused
 	}
 	if wait := apart - now.Sub(g.last); !g.last.IsZero() && wait > 0 {
-		g.sleep(wait)
+		// No longer than that, should the clock have been set back
+		g.sleep(min(wait, apart))
 		now = clock()
 	}
 	g.last = now
@@ -184,11 +186,13 @@ func (g *gate) ask(client *http.Client, from feed, callSign string, clock func()
 			continue
 		}
 		at := sighting{feed: from.name, Position: flights.Position{
-			Point:      flights.Point{Latitude: *each.Latitude, Longitude: *each.Longitude},
-			SpeedKnots: int(each.Speed),
-			Heading:    int(each.Track),
-			SeenAt:     now.Add(-time.Duration(each.SeenAgo * float64(time.Second))).UTC(),
+			Point:   flights.Point{Latitude: *each.Latitude, Longitude: *each.Longitude},
+			Heading: int(each.Track),
+			SeenAt:  now.Add(-time.Duration(each.SeenAgo * float64(time.Second))).UTC(),
 		}}
+		if each.Speed != nil {
+			at.SpeedKnots, at.slow = int(*each.Speed), *each.Speed < rolling
+		}
 		var feet float64
 		if string(each.Altitude) == `"ground"` {
 			at.OnGround = true

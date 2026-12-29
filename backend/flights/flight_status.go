@@ -128,9 +128,14 @@ type PositionProvider interface {
 }
 
 // Tracker is a StatusProvider that follows the aircraft. It costs nothing, so
-// its lookups are not counted, and it says itself how often to ask. It cannot
-// tell people about changes to their flight: silence means nothing to it.
+// its lookups are not counted, and it says itself how often to ask. It can tell
+// that a flight took off and landed, and nothing about gates or cancellations:
+// silence means nothing to it.
 type Tracker interface {
 	StatusProvider
 	RefreshEvery(leg Leg, last *FlightStatus, now time.Time) time.Duration
+	// Seen is what the tracker saw of a flight so far, for Recall to go on with
+	// after a restart. It is nil when it saw nothing.
+	Seen(leg Leg) []byte
+	Recall(leg Leg, saved []byte)
 }

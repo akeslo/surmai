@@ -54,6 +54,9 @@ func Run(app core.App, clock func() time.Time) {
 	if !settings.FlightAlertsOn(app) {
 		return
 	}
+	if _, provider := settings.FetchFlightStatusProvider(app); isTracker(provider) {
+		return // Track tells about those
+	}
 
 	flying, err := around(app, now)
 	if err != nil {
@@ -66,6 +69,11 @@ func Run(app core.App, clock func() time.Time) {
 			return
 		}
 	}
+}
+
+func isTracker(provider flights.StatusProvider) bool {
+	_, tracks := provider.(flights.Tracker)
+	return tracks
 }
 
 // around returns the flights that may be due, the first to leave first.
@@ -182,26 +190,35 @@ func follow(app core.App, each followed, clock func() time.Time, asked *bool) bo
 // that is new, or whose booking changed, starts over.
 func checkOf(app core.App, each followed) (*core.Record, told) {
 	known := told{}
-	check, err := app.FindFirstRecordByData(checksCollection, "flight", each.flight.Id)
-	if err == nil && check.GetString("booking") == each.booking.key() {
+	check := checkFor(app, each, each.booking.key())
+	if check != nil && !check.IsNew() {
 		_ = check.UnmarshalJSONField("told", &known)
-		return check, known
+	}
+	return check, known
+}
+
+// checkFor returns the state of a flight kept under a key, a new one when it
+// has none under that, or nil when it cannot be read.
+func checkFor(app core.App, each followed, key string) *core.Record {
+	check, err := app.FindFirstRecordByData(checksCollection, "flight", each.flight.Id)
+	if err == nil && check.GetString("booking") == key {
+		return check
 	}
 	if err == nil {
 		if err := app.Delete(check); err != nil {
 			app.Logger().Error("Could not start over with a flight", "flight", each.flight.Id, "error", err)
-			return nil, known
+			return nil
 		}
 	}
 	collection, err := app.FindCollectionByNameOrId(checksCollection)
 	if err != nil {
 		app.Logger().Error("Could not read the state of a flight", "flight", each.flight.Id, "error", err)
-		return nil, known
+		return nil
 	}
 	check = core.NewRecord(collection)
 	check.Set("flight", each.flight.Id)
-	check.Set("booking", each.booking.key())
-	return check, known
+	check.Set("booking", key)
+	return check
 }
 
 func forgetOld(app core.App, now time.Time) {

@@ -121,9 +121,10 @@ export const FlightInfoProviderSettings = () => {
       enabled: values.enabled,
       provider: values.provider,
       ...(values.apiKey && { apiKey: values.apiKey }),
+      // What it tells of depends on the provider, so it does not carry over to one without live data
+      alerts: (values.provider !== 'adsbdb' && values.alerts) || undefined,
       ...(values.provider === 'flightaware'
         ? {
-            alerts: values.alerts || undefined,
             monthlyBudget: values.monthlyBudget === '' ? DEFAULT_MONTHLY_BUDGET : Number(values.monthlyBudget),
           }
         : { monthlyLookups }),
@@ -238,6 +239,18 @@ export const FlightInfoProviderSettings = () => {
                 'adsbdb.com has routes only, so flights show no gate or delay on the day they fly. FlightAware does.'
               )}
         </Text>
+        {follows && (
+          <Switch
+            mt="md"
+            label={t('flight_alerts_adsb', 'Tell people when their flight takes off and lands')}
+            description={t(
+              'flight_alerts_adsb_desc',
+              'Worked out from the signal of the aircraft, so it can come a few minutes late, or not at all where nobody receives it. It says nothing about delays, gates or cancellations. For a phone or computer to get it, notifications have to be on as well, under Notifications.'
+            )}
+            key={form.key('alerts')}
+            {...form.getInputProps('alerts', { type: 'checkbox' })}
+          />
+        )}
         {apiKeyRequired && (
           <Stack gap="sm" mt="md">
             <Switch
