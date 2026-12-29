@@ -82,6 +82,8 @@ export const getTrip = async (tripId: string): Promise<Trip> => {
   }
 };
 
+const time = (date: Trip['startDate']) => new Date(date).getTime();
+
 const savedTrips = async (include: (endDate: string) => boolean) => {
   const list = await getSavedTripList();
   return list
@@ -104,7 +106,9 @@ export const listUpcomingTrips = async (): Promise<Trip[]> => {
         sort: 'startDay,startDate',
         filter: endsFromToday(threshold),
       }),
-    () => savedTrips((endDate) => endDate >= threshold)
+    async () =>
+      // In the server's order, first to start first
+      (await savedTrips((endDate) => endDate >= threshold))?.sort((a, b) => time(a.startDate) - time(b.startDate))
   );
   return list.map(withLocalDates);
 };
@@ -117,7 +121,7 @@ export const listPastTrips = async (): Promise<Trip[]> => {
         sort: '-endDay,-endDate',
         filter: endedBefore(threshold),
       }),
-    async () => (await savedTrips((endDate) => endDate < threshold))?.reverse()
+    async () => (await savedTrips((endDate) => endDate < threshold))?.sort((a, b) => time(b.endDate) - time(a.endDate))
   );
   return list.map(withLocalDates);
 };

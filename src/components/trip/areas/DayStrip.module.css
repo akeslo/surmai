@@ -10,7 +10,7 @@
     position: relative;
     z-index: 3;
     flex: none;
-    margin: calc(-36 * var(--surmai-px)) calc(12 * var(--surmai-px)) 0;
+    margin: var(--strip-top, calc(-36 * var(--surmai-px))) calc(12 * var(--surmai-px)) 0;
   }
 }
 

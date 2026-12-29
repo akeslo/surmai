@@ -137,6 +137,20 @@
   &:not(:has(*)) {
     display: none;
   }
+
+  > * {
+    margin-bottom: 0;
+    border-radius: var(--surmai-sheet);
+  }
+
+  .screen:not([data-wide]) & {
+    padding-top: calc(12 * var(--surmai-px));
+  }
+}
+
+/* With a message under the photo, the days stand below it rather than on the photo */
+.screen:has(> .banner > *) {
+  --strip-top: calc(12 * var(--surmai-px));
 }
 
 .map {
