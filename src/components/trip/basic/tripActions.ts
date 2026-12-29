@@ -27,7 +27,6 @@ export const openEditTrip = ({ trip, t, isMobile, refetch }: Context) =>
     modal: 'editBasicInfoForm',
     title: t('edit_trip', 'Edit Trip'),
     size: 'auto',
-    withCloseButton: false,
     fullScreen: isMobile,
     innerProps: { trip, onSave: () => refetch() },
   });
@@ -36,7 +35,6 @@ export const openCoverImage = ({ trip, t, isMobile, refetch }: Context) =>
   openContextModal({
     modal: 'uploadImageForm',
     title: t('trip_add_cover_image', 'Add Cover Image'),
-    withCloseButton: false,
     size: 'auto',
     fullScreen: isMobile,
     innerProps: {
@@ -51,7 +49,6 @@ export const openCollaborators = ({ trip, t, isMobile, refetch }: Context) =>
   openContextModal({
     modal: 'collaboratorsForm',
     title: t('trip_invite_collaborators', 'Invite Collaborators'),
-    withCloseButton: false,
     fullScreen: isMobile,
     size: 'auto',
     innerProps: { trip, onSave: () => refetch() },

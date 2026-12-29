@@ -148,7 +148,6 @@ export const UserList = () => {
             openContextModal({
               modal: 'inviteUsersFormModal',
               title: t('invite_new_user', 'Invite New User'),
-              withCloseButton: false,
               size: 'auto',
               fullScreen: isMobile,
               innerProps: {},

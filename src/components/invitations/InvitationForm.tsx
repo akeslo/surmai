@@ -42,7 +42,7 @@ export const InvitationForm = ({
   return (
     <form onSubmit={form.onSubmit(onFormSubmit)}>
       <TextInput
-        miw={'500px'}
+        miw="min(500px, 78vw)"
         name={'email'}
         leftSection={<IconMail size={18} stroke={1.5} />}
         label={t('email_address', 'Email Address')}

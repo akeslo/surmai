@@ -207,7 +207,7 @@
     display: flex;
     align-items: center;
     min-height: 44px;
-    margin-block: -10px;
+    margin-block: calc((var(--checkbox-size, var(--radio-size, 24px)) - 44px) / 2);
   }
 
   /* Its box is 24px; the space around it counts as well */
@@ -230,4 +230,14 @@
 
 .segments {
   background: var(--trip-page);
+}
+
+/* A message on a sheet of its own; its icon or button carries the colour, not a bar down one side */
+.notification {
+  padding-inline-start: 16px;
+  box-shadow: var(--mantine-shadow-lg);
+
+  &::before {
+    display: none;
+  }
 }
