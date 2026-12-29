@@ -56,6 +56,7 @@ export const MomentRow = ({ moment, over }: { moment: Moment; over?: boolean }) 
             <small>{t('trip_no_time', 'No time saved')}</small>
           )}
         </span>
+        <span className={classes.dot} aria-hidden />
         <span className={classes.main}>
           {ends ? (
             <b className={classes.flight} aria-label={text.title}>
@@ -94,7 +95,8 @@ export const SleepRow = ({ stay, day }: { stay: Lodging; day: string }) => {
         aria-current={openId === stay.id || undefined}
         onClick={() => openEntry({ kind: 'lodging', id: stay.id })}
       >
-        <span className={classes.swatch} style={{ background: stayColor(stay) }} aria-hidden />
+        <span className={classes.time}>{t('trip_night', 'Night')}</span>
+        <span className={classes.dot} style={{ borderColor: stayColor(stay), background: stayColor(stay) }} aria-hidden />
         <span className={classes.main}>
           <b>{t('trip_sleep_at', 'Sleep at {{name}}', { name: stay.name })}</b>
           <span className={classes.sub}>

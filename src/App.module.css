@@ -10,6 +10,12 @@
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
 }
 
+/* A trip on a phone starts with its photo, which reaches up behind the header */
+.shell:has([data-cover-shows]) .header {
+  background: transparent;
+  backdrop-filter: none;
+}
+
 /* Pages put their title here through <Header> */
 .headerTitle {
   display: flex;
@@ -22,10 +28,14 @@
 
 .burger {
   flex: none;
-  box-sizing: border-box;
-  width: 44px;
-  height: 44px;
+  box-sizing: content-box;
+  padding: 13px 11px;
   margin-inline-start: -8px;
+  border-radius: var(--mantine-radius-md);
+
+  &:focus-visible {
+    outline-offset: -4px;
+  }
 }
 
 .navbar {

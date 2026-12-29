@@ -305,7 +305,8 @@ export const TripAreasView = ({
       <EntryDetails item={item} onClose={finish} onEdit={() => editItem('edit')} onDuplicate={() => editItem('copy')} />
     </OpenPanel>
   ) : null;
-  const withMap = area === 'days' || area === 'bookings';
+  // The table of the bookings takes the whole width until one is open; a form needs the height
+  const withMap = area === 'days' || (area === 'bookings' && !!item && !writing);
 
   return (
     <TripScreenContext.Provider value={screen}>
@@ -315,25 +316,26 @@ export const TripAreasView = ({
           {trip.name}
         </Text>
       </Header>
-      <div className={classes.screen} data-full-width data-wide={wide || undefined}>
-        <TripCover trip={trip} wide={wide} onOutOfSight={setScrolled} onEdit={edit} />
+      <div className={classes.screen} data-full-width data-wide={wide || undefined} data-cover-shows={(!wide && !scrolled) || undefined}>
+        <TripCover trip={trip} wide={wide} tall={area === 'days'} onOutOfSight={setScrolled} onEdit={edit}>
+          {wide && tabs}
+        </TripCover>
         <div className={classes.banner}>
           <TripOfflineStatus tripId={trip.id} banner />
         </div>
         {wide ? (
           <>
-            {tabs}
             {area === 'days' && strip}
             <div
               className={classes.work}
-              data-map={withMap || undefined}
+              data-map={area === 'days' || undefined}
               data-alone={(!withMap && !beside) || undefined}
             >
               {content}
               {(withMap || beside) && (
                 <div className={classes.aside}>
                   <aside className={classes.panel} aria-label={t('trip_details', 'Details')}>
-                    {beside || <SideInfo area={area} />}
+                    {beside || <SideInfo />}
                   </aside>
                   {withMap && (
                     <aside className={classes.sideMap} aria-label={t('trip_map', 'Map')}>

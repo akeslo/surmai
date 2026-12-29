@@ -22,7 +22,9 @@ export const NeedRow = ({ title, sub, onClick, action }: Need & { action?: React
   <li>
     {action ? (
       <div className={rows.need}>
-        <IconAlertTriangle size={24} stroke={1.75} aria-hidden />
+        <span className={rows.tile}>
+          <IconAlertTriangle size={22} stroke={1.75} aria-hidden />
+        </span>
         <span>
           {title}
           {sub && <small>{sub}</small>}
@@ -35,7 +37,9 @@ export const NeedRow = ({ title, sub, onClick, action }: Need & { action?: React
       </div>
     ) : (
     <UnstyledButton className={rows.need} component={onClick ? 'button' : 'div'} onClick={onClick}>
-      <IconAlertTriangle size={24} stroke={1.75} aria-hidden />
+      <span className={rows.tile}>
+          <IconAlertTriangle size={22} stroke={1.75} aria-hidden />
+        </span>
       <span>
         {title}
         {sub && <small>{sub}</small>}
@@ -163,7 +167,7 @@ export const StillMissing = () => {
   };
 
   return (
-    <section>
+    <section className={rows.sheet}>
       <h3 className={rows.heading}>
         {needs.length > 0 ? t('trip_still_missing', 'Still missing') : t('trip_nothing_missing', 'Nothing is missing')}
         {needed > 0 && (

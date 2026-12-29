@@ -102,15 +102,18 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('a trip on a phone', () => {
-  it('opens on today, with what is next large and what is over at the end', async () => {
+  it('opens on today, on one line with what is over, now and what is next', async () => {
     on('2027-03-02T12:30:00');
     await show();
     expect(screen.getByRole('heading', { name: /Today, Tue, Mar 2/ })).toBeInTheDocument();
     expect(screen.getByText('in 1 hr 30 min')).toBeInTheDocument();
     expect(screen.getByText('TILES9')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Directions' })).toBeInTheDocument();
-    const earlier = screen.getByRole('heading', { name: 'Earlier today' }).closest('section') as HTMLElement;
-    expect(within(earlier).getByText('Morning walk')).toBeInTheDocument();
+    const line = screen.getByRole('list', { name: 'Today' });
+    const [over, now, next] = within(line).getAllByRole('listitem');
+    expect(over).toHaveTextContent('Morning walk');
+    expect(now).toHaveTextContent('Now');
+    expect(next).toHaveTextContent('Tile workshop');
     // Under way, planning is in Bookings
     expect(screen.queryByText('Still missing')).not.toBeInTheDocument();
   });

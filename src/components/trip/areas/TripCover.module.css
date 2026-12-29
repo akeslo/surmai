@@ -1,11 +1,14 @@
 /* Sizes are in the pixels of the design times --surmai-px, which follows the reader's text size */
 .band {
   position: relative;
-  min-height: calc(88 * var(--surmai-px));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: calc(var(--app-shell-header-height, 56px) + 64 * var(--surmai-px));
   overflow: hidden;
   color: var(--trip-ink);
 
-  :global(img) {
+  > :global(img) {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -13,32 +16,32 @@
     object-fit: cover;
   }
 
-  /* Whatever the photo is, the name stands on enough of the page's own colour to be read */
+  /* Whatever the photo is, the name and the header stand on enough of the page's own colour to be read */
   &::before {
     content: '';
     position: absolute;
     inset: 0;
     z-index: 1;
-    background: linear-gradient(
-      to right,
-      color-mix(in srgb, var(--trip-page) 72%, transparent) 0 72%,
-      color-mix(in srgb, var(--trip-page) 10%, transparent)
-    );
-  }
-
-  > :global(div) {
-    position: relative;
-    z-index: 2;
-    max-width: 72%;
-    padding: calc(14 * var(--surmai-px)) 0 calc(14 * var(--surmai-px)) calc(16 * var(--surmai-px));
+    background:
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--trip-page) 72%, transparent) 0,
+        color-mix(in srgb, var(--trip-page) 62%, transparent) var(--app-shell-header-height, 56px),
+        transparent calc(var(--app-shell-header-height, 56px) + 36 * var(--surmai-px))
+      ),
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--trip-page) 74%, transparent) 0 66%,
+        transparent
+      );
   }
 
   h1 {
     margin: 0;
-    font-size: calc(22 * var(--surmai-px));
-    line-height: 1.2;
+    font-size: calc(26 * var(--surmai-px));
+    line-height: 1.15;
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
     overflow-wrap: anywhere;
   }
 
@@ -46,32 +49,58 @@
     display: flex;
     align-items: center;
     gap: calc(6 * var(--surmai-px));
-    margin: 2px 0 0;
+    margin: calc(3 * var(--surmai-px)) 0 0;
     font-size: calc(15 * var(--surmai-px));
     font-weight: 500;
   }
 
-  svg {
+  p svg {
     flex: none;
+  }
+}
+
+.name {
+  position: relative;
+  z-index: 2;
+  max-width: 78%;
+  padding: 0 0 calc(12 * var(--surmai-px)) calc(20 * var(--surmai-px));
+}
+
+/* The strip of days stands on the lower end of the photo */
+.band[data-tall]:not([data-wide]) {
+  min-height: calc(var(--app-shell-header-height, 56px) + 124 * var(--surmai-px));
+
+  .name {
+    padding-bottom: calc(48 * var(--surmai-px));
   }
 }
 
 .band[data-wide] {
   flex: none;
-  display: flex;
+  flex-flow: row wrap;
   align-items: center;
-  justify-content: space-between;
-
-  > :global(div) {
-    padding: calc(14 * var(--surmai-px)) calc(16 * var(--surmai-px));
-  }
-
-  h1 {
-    font-size: calc(24 * var(--surmai-px));
-  }
+  justify-content: flex-start;
+  gap: calc(10 * var(--surmai-px)) calc(12 * var(--surmai-px));
+  min-height: calc(104 * var(--surmai-px));
+  padding: calc(14 * var(--surmai-px)) calc(16 * var(--surmai-px)) calc(14 * var(--surmai-px)) calc(20 * var(--surmai-px));
+  border-radius: var(--surmai-sheet);
 
   > :global(img) {
     object-position: 50% 60%;
+  }
+
+  &::before {
+    background: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--trip-page) 76%, transparent) 0 34%,
+      transparent 72%
+    );
+  }
+
+  .name {
+    flex: 1 1 calc(280 * var(--surmai-px));
+    max-width: none;
+    padding: 0;
   }
 }
 
@@ -82,11 +111,11 @@
   display: flex;
   align-items: center;
   gap: calc(8 * var(--surmai-px));
-  min-height: calc(44 * var(--surmai-px));
-  margin-inline-end: calc(16 * var(--surmai-px));
-  padding: 0 calc(12 * var(--surmai-px));
-  border-radius: calc(10 * var(--surmai-px));
+  min-height: calc(52 * var(--surmai-px));
+  padding: 0 calc(16 * var(--surmai-px));
+  border-radius: calc(16 * var(--surmai-px));
   background: var(--trip-raise);
   font-size: calc(15 * var(--surmai-px));
-  font-weight: 500;
+  font-weight: 600;
+  color: var(--trip-link);
 }

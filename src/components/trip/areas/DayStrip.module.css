@@ -2,13 +2,22 @@
 .scroller {
   overflow-x: auto;
   scrollbar-width: none;
-  border-bottom: 1px solid var(--trip-line);
+  border-radius: var(--surmai-sheet);
+  background: var(--trip-raise);
+
+  /* On a phone it stands on the lower end of the photo */
+  &:not([data-wide]) {
+    position: relative;
+    z-index: 3;
+    flex: none;
+    margin: calc(-36 * var(--surmai-px)) calc(12 * var(--surmai-px)) 0;
+  }
 }
 
 .strip {
   position: relative;
   box-sizing: border-box;
-  margin: 0 calc(12 * var(--surmai-px));
+  margin: 0 calc(8 * var(--surmai-px));
   padding: calc(10 * var(--surmai-px)) 0 calc(8 * var(--surmai-px));
   cursor: pointer;
   user-select: none;
@@ -30,7 +39,7 @@
   flex-direction: column;
   align-items: center;
   padding: calc(4 * var(--surmai-px)) 0 3px;
-  border-radius: calc(9 * var(--surmai-px));
+  border-radius: calc(12 * var(--surmai-px));
   font-size: calc(12 * var(--surmai-px));
   line-height: 1.25;
   color: var(--trip-muted);
@@ -78,7 +87,7 @@
 
 .nights {
   position: relative;
-  height: calc(34 * var(--surmai-px));
+  height: calc(36 * var(--surmai-px));
   margin-top: calc(6 * var(--surmai-px));
 }
 
@@ -98,9 +107,9 @@
   i {
     display: block;
     box-sizing: border-box;
-    height: calc(9 * var(--surmai-px));
+    height: calc(11 * var(--surmai-px));
     margin-bottom: calc(4 * var(--surmai-px));
-    border-radius: 3px;
+    border-radius: 6px;
   }
 
   &[data-kind='gap'] {
@@ -143,6 +152,7 @@
 
   .day {
     max-width: none;
+    margin-inline: 3px;
     font-size: calc(14 * var(--surmai-px));
 
     b {
@@ -155,7 +165,7 @@
     font-size: calc(14 * var(--surmai-px));
 
     i {
-      height: calc(11 * var(--surmai-px));
+      height: calc(12 * var(--surmai-px));
     }
 
     span {

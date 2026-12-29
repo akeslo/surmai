@@ -1,6 +1,6 @@
 /* Sizes are in the pixels of the design times --surmai-px, which follows the reader's text size */
 .block {
-  padding: calc(18 * var(--surmai-px)) calc(16 * var(--surmai-px)) calc(16 * var(--surmai-px));
+  padding: calc(16 * var(--surmai-px)) calc(16 * var(--surmai-px)) calc(16 * var(--surmai-px));
   background: var(--trip-block);
   color: #ffffff;
 
@@ -28,7 +28,7 @@
 .when {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 0 calc(12 * var(--surmai-px));
 
@@ -37,7 +37,7 @@
   }
 
   > b {
-    font-size: calc(40 * var(--surmai-px));
+    font-size: calc(34 * var(--surmai-px));
     line-height: 1.05;
     font-weight: 700;
     letter-spacing: -0.02em;
@@ -50,7 +50,11 @@
   }
 
   > span {
-    font-size: calc(17 * var(--surmai-px));
+    padding: calc(5 * var(--surmai-px)) calc(12 * var(--surmai-px));
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.16);
+    font-size: calc(15 * var(--surmai-px));
+    line-height: 1.35;
     font-weight: 600;
   }
 }
@@ -107,16 +111,18 @@
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: calc(52 * var(--surmai-px));
+  min-height: calc(48 * var(--surmai-px));
   margin-top: calc(12 * var(--surmai-px));
-  border-block: 1px solid var(--trip-block-line);
+  padding: 0 calc(14 * var(--surmai-px));
+  border-radius: calc(12 * var(--surmai-px));
+  background: rgba(255, 255, 255, 0.1);
   font-size: calc(16 * var(--surmai-px));
 
   b {
     flex: 1;
     min-width: 0;
     margin: 0 calc(10 * var(--surmai-px)) 0 calc(12 * var(--surmai-px));
-    font-size: calc(24 * var(--surmai-px));
+    font-size: calc(20 * var(--surmai-px));
     line-height: 1.2;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -170,7 +176,7 @@
   min-height: calc(50 * var(--surmai-px));
   padding: 0 calc(16 * var(--surmai-px));
   border: 1px solid #ffffff;
-  border-radius: calc(12 * var(--surmai-px));
+  border-radius: calc(14 * var(--surmai-px));
   font-size: calc(17 * var(--surmai-px));
   font-weight: 600;
   text-align: center;

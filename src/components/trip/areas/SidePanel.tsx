@@ -6,11 +6,11 @@ import { DayNotes, Section } from '@src/components/trip/areas/DaysView.tsx';
 import { MomentRow } from '@src/components/trip/areas/MomentRow.tsx';
 import classes from '@src/components/trip/areas/SidePanel.module.css';
 import { StillMissing } from '@src/components/trip/areas/StillMissing.tsx';
+import { Timeline } from '@src/components/trip/areas/Timeline.tsx';
 import { TodoRow } from '@src/components/trip/areas/TodoRow.tsx';
 import { useTripScreen } from '@src/components/trip/areas/tripScreen.ts';
 import { todosOn } from '@src/lib/tripNeeds.ts';
 
-import type { TripArea } from '@src/lib/tripAreas.ts';
 import type { KeyboardEvent, ReactNode } from 'react';
 
 /** Something opened beside the list: a booking, or a form. */
@@ -69,14 +69,14 @@ export const OpenPanel = ({
 };
 
 /** What is worth knowing while nothing is open: today's list and tomorrow, or what the trip still misses. */
-export const SideInfo = ({ area }: { area: TripArea }) => {
+export const SideInfo = () => {
   const { t } = useTranslation();
   const { timeline, days } = useTripScreen();
   const { phase, today, moments, loaded, lists } = timeline;
   if (!loaded) return null;
   const hint = <p className={classes.hint}>{t('trip_open_here', 'Click a booking to open it here.')}</p>;
 
-  if (area !== 'days' || !days.home || days.day !== days.home) {
+  if (!days.home || days.day !== days.home) {
     return (
       <>
         {phase !== 'after' && <StillMissing />}
@@ -99,11 +99,16 @@ export const SideInfo = ({ area }: { area: TripArea }) => {
       <DayNotes notes={days.notes[today] || []} />
       {days.all.includes(next) && (
         <Section title={t('trip_tomorrow_title', 'Tomorrow')}>
-          {tomorrow.map((moment) => (
-            <MomentRow key={moment.id} moment={moment} />
-          ))}
-          {tomorrow.length === 0 && (
+          {tomorrow.length === 0 ? (
             <li className={classes.hint}>{t('trip_nothing_planned', 'Nothing planned.')}</li>
+          ) : (
+            <li>
+              <Timeline label={t('trip_tomorrow_title', 'Tomorrow')}>
+                {tomorrow.map((moment) => (
+                  <MomentRow key={moment.id} moment={moment} />
+                ))}
+              </Timeline>
+            </li>
           )}
         </Section>
       )}
